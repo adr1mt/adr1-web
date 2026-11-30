@@ -1,0 +1,139 @@
+---
+ref: A3.2
+title: "Repositori públic i límits"
+description: "Publicar fitxers per a qui no té compte, i que ningú no se't mengi el servidor."
+---
+
+import Callout from "../../../components/Callout.astro";
+import Topologia from "../../../components/Topologia.astro";
+
+## Amb què treballaràs
+
+### Abans de començar
+
+D'aquest RA: les teories [T3.1](../../teoria/t3-1-ftp-fonaments/) (modes actiu i passiu) i [T3.2](../../teoria/t3-2-comptes-i-limits/) (accés anònim i límits), i la guia [G3.1](../../guies/g3-1-vsftpd/). Tenir feta l'activitat [A3.1](../a3-1-servidor-ftp/), amb el vsftpd i els comptes funcionant.
+
+Continues sobre la mateixa xarxa: el client rep adreça del teu Kea, troba el servidor pel nom gràcies al teu BIND i surt a Internet pel teu NAT. No hi ha cap servei nou: al vsftpd de l'A3.1 hi afegeixes l'**accés anònim** i els **límits**.
+
+<Topologia
+  nodes={[
+    { name: "Xarxa del centre", detail: "Internet", faint: true },
+    { name: "Ubuntu Server", detail: "192.168.1.8 · ftp.elteunom.internal", has: ["Kea", "BIND", "nftables", "vsftpd"], adds: ["anònim", "límits"] },
+    { name: "Ubuntu Desktop", detail: "adreça per DHCP", has: ["ftp", "client gràfic"] },
+  ]}
+  links={["puigcastellar1", "personal1 · 192.168.1.0/24"]}
+  caption="En gris, el que ja tens del RA2 i de l'A3.1. En blau, el que afegeixes en aquesta activitat."
+/>
+
+| Màquina | Targetes | Paper |
+|---|---|---|
+| Ubuntu **Server** | puigcastellar1 + personal1 | DHCP, DNS, porta d'enllaç i FTP |
+| Ubuntu **Desktop** | només personal1 | Client, sense configurar res a mà |
+
+Parteix del servidor de l'[A3.1](../a3-1-servidor-ftp/). Si ja no el tens, torna'l a muntar amb el teu document al davant. El client ha de ser d'escriptori: part de les comprovacions es fan amb un client gràfic. Totes les proves es fan des del client per `ftp.elteunom.internal`.
+
+<Callout kind="nota">
+
+**Si el teu DNS no funciona**, no et quedis encallat: fes l'activitat amb la IP, `ftp 192.168.1.8`, i deixa'n constància al document. Perds les comprovacions del nom, no la resta.
+
+</Callout>
+
+## Què has de fer
+
+1. Muntar un servidor FTP amb **accés anònim** de només lectura sobre un directori públic.
+2. Deixar-hi contingut: com a mínim una carpeta amb documents i un fitxer gran per provar velocitats.
+3. Mantenir també **un compte amb nom** de l'A3.1 que sí que pugui pujar fitxers.
+4. Aplicar els **límits** de la taula, amb dues sessions per IP en total i velocitats diferents per perfil.
+5. Comprovar l'accés en **mode actiu i en mode passiu**, i documentar la diferència.
+
+| Límit | Anònim | Usuari amb compte |
+|---|---|---|
+| Sessions des de la mateixa IP | 2 | 2 |
+| Velocitat màxima | 500 KiB/s | 2000 KiB/s |
+| Sessions simultànies al servidor | 20 en total, sumant els dos perfils | |
+| Temps sense escriure cap ordre | 2 minuts, per als dos perfils | |
+
+### On trobaràs ajuda
+
+| Què has de fer | On ho tens |
+|---|---|
+| Activar l'anònim i triar-ne el directori | Guia [G3.1](../../guies/g3-1-vsftpd/), «Les directives de l'accés anònim» |
+| Permisos del directori públic | Guia [G3.1](../../guies/g3-1-vsftpd/), «Publicar un repositori anònim» |
+| L'anònim amb la llista blanca de l'A3.1 | Guia [G3.1](../../guies/g3-1-vsftpd/), «Publicar un repositori anònim», pas 3 |
+| Les cinc directives de límits | Guia [G3.1](../../guies/g3-1-vsftpd/) |
+| Canviar de mode al client | Teoria [T3.1](../../teoria/t3-1-ftp-fonaments/), ordre `passive` |
+| Fabricar un fitxer gran | Guia [G3.1](../../guies/g3-1-vsftpd/), «Publicar un repositori anònim» |
+
+Els límits de la taula estan en unitats humanes. A la configuració van en bytes per segon i en segons: la conversió la fas tu.
+
+## Anònim vol dir públic, i només de lectura
+
+<Callout kind="recordatori">
+
+Tot el que deixis al directori anònim se'l pot baixar qualsevol persona de la xarxa sense identificar-se. No hi posis res que no sigui per publicar.
+
+I no activis les pujades anònimes. Si has de rebre fitxers de fora, es fa amb un compte amb nom, encara que sigui temporal: a la teoria tens per què.
+
+</Callout>
+
+## Com demostres que un límit funciona
+
+Un límit que no has provat no compta. Per a cadascun has de tenir una **evidència**: el missatge del servidor quan se supera, o una mesura que canvia.
+
+Pensa abans com ho faràs. Per al límit per adreça necessites diverses sessions obertes alhora; per al de velocitat, un fitxer prou gran perquè la mesura sigui estable; per al de temps, un rellotge i paciència.
+
+## Com sabràs que ho has fet bé
+
+- Un anònim pot llistar i baixar el contingut públic, i no pot pujar res.
+- L'usuari amb compte sí que puja fitxers, i no veu el directori públic com a seu.
+- Amb dues sessions obertes des de la mateixa IP, la tercera es rebutja; comprova-ho amb comptes, anònims i una combinació dels dos perfils.
+- El mateix fitxer baixa clarament més de pressa amb el compte que com a anònim.
+- Una sessió aturada dos minuts es talla sola.
+- La connexió funciona en **mode passiu** i en **mode actiu**, i saps explicar què fa cadascun.
+
+## Problemes
+
+### El servei no arrenca en activar l'anònim
+
+**Causa** El directori públic és escrivible per l'usuari `ftp`.
+
+**Solució** Arrel de `root` i no escrivible; el contingut, a dins.
+
+### L'anònim entra però el directori li surt buit
+
+**Causa** Els fitxers no són llegibles per tothom.
+
+**Solució** Revisa els permisos del contingut, no els de la configuració.
+
+### La velocitat surt igual amb compte i sense
+
+**Causa** El fitxer és massa petit, o estàs connectant sempre amb el mateix tipus d'usuari.
+
+**Solució** Fitxer de 100 MB i comprova amb quin compte has entrat cada vegada.
+
+### En mode actiu el llistat es queda penjat
+
+**Causa** És el comportament esperat en moltes situacions: el servidor no arriba a connectar amb el client.
+
+**Solució** No ho arreglis: documenta-ho. És justament el que has de saber explicar.
+
+## Què has d’entregar
+
+Un **document tècnic** amb la configuració, els permisos del directori públic i una evidència per a cada límit de la taula: captura, missatge d'error o mesura de velocitat.
+
+Respon-hi també, amb les teves paraules: **per què el mode actiu falla quan el client és darrere d'un router i el passiu no? Explica-ho amb el que has vist tu.**
+
+## Al currículum
+
+<details class="fold">
+<summary>Mostra els criteris</summary>
+
+**CA 3.4** Configura l'accés anònim.
+
+**CA 3.5** Estableix límits en els diferents modes d'accés.
+
+**CA 3.6** Comprova l'accés al servidor, tant en mode actiu com en mode passiu.
+
+**CA 3.7** Realitza proves amb clients en línia d'ordres i en mode gràfic.
+
+</details>

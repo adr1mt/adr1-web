@@ -1,0 +1,77 @@
+---
+// Diagnostic ladder for a file-transfer service: check layers bottom-up, from
+// the network to the data channel. Each rung shows the command that tests it
+// and the symptoms that point to it. Pure HTML + CSS, stacks at 320 px.
+interface Rung {
+  layer: string;
+  cmd: string;
+  symptoms: string[];
+}
+interface Props {
+  rungs: Rung[];
+  caption?: string;
+}
+const { rungs, caption } = Astro.props;
+---
+
+<figure class="diag">
+  <ol>
+    {rungs.map((r, i) => (
+      <li>
+        <span class="n" aria-hidden="true">{i + 1}</span>
+        <div class="body">
+          <b>{r.layer}</b>
+          <code class="cmd">{r.cmd}</code>
+          <ul class="sym" aria-label="Símptomes">
+            {r.symptoms.map((s) => <li><code>{s}</code></li>)}
+          </ul>
+        </div>
+      </li>
+    ))}
+  </ol>
+  {caption && <figcaption>{caption}</figcaption>}
+</figure>
+
+<style>
+  .diag {
+    margin: 1.75rem 0;
+    padding: 1rem;
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+  }
+  ol { list-style: none; margin: 0; padding: 0; }
+  ol > li {
+    position: relative;
+    display: grid; grid-template-columns: 1.75rem 1fr; gap: 0.75rem;
+    margin: 0; padding: 0 0 1rem;
+  }
+  ol > li:last-child { padding-bottom: 0; }
+  /* Vertical rail joining the numbers */
+  ol > li:not(:last-child)::before {
+    content: ''; position: absolute; top: 1.75rem; bottom: 0; left: calc(0.875rem - 1px);
+    border-left: 2px solid var(--rule-strong);
+  }
+  .n {
+    display: grid; place-items: center;
+    width: 1.75rem; height: 1.75rem;
+    border: 1px solid var(--accent); border-radius: 50%;
+    background: var(--accent-soft); color: var(--accent-high);
+    font: 600 0.8125rem/1 var(--font-mono);
+  }
+  .body { display: flex; flex-direction: column; gap: 0.25rem; min-width: 0; }
+  .body b { font: 600 0.9375rem/1.4 var(--font-body); }
+  .cmd {
+    align-self: flex-start; max-width: 100%;
+    font-size: 0.8125rem; overflow-wrap: anywhere;
+  }
+  .sym { list-style: none; margin: 0.15rem 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.3rem; }
+  .sym li { margin: 0; }
+  .sym code {
+    display: inline-block; max-width: 100%;
+    font-size: 0.75rem; padding: 0 0.4rem;
+    border: 1px solid var(--ko); border-radius: var(--radius);
+    background: var(--ko-soft); color: var(--ko);
+    overflow-wrap: anywhere;
+  }
+  figcaption { margin-top: 1rem; font-size: 0.875rem; color: var(--muted); }
+</style>

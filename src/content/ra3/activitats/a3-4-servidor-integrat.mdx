@@ -1,0 +1,450 @@
+---
+ref: A3.4
+title: "Un servidor de fitxers sencer"
+description: "Equip enjaulat, repositori públic, xifratge i casos per diagnosticar, tot a la mateixa màquina."
+draft: true
+---
+
+import Callout from "../../../components/Callout.astro";
+import Chroot from "../../../components/Chroot.astro";
+import DiagnosticFtp from "../../../components/DiagnosticFtp.astro";
+import Sequence from "../../../components/Sequence.astro";
+import Topologia from "../../../components/Topologia.astro";
+
+## Amb què treballaràs
+
+### Abans de començar
+
+Tenir fetes les activitats [A3.1](../../activitats/a3-1-servidor-ftp/), [A3.2](../../activitats/a3-2-ftp-public-i-limits/) i [A3.3](../../activitats/a3-3-sftp-i-xifrat/), amb els seus documents. Les guies [G3.1](../../guies/g3-1-vsftpd/) i [G3.2](../../guies/g3-2-sftp/) al davant.
+
+Fins ara has muntat cada peça en una màquina diferent. Aquí les ajuntes totes en **un sol servidor**, el de la xarxa del RA2:
+
+<Topologia
+  nodes={[
+    { name: "Xarxa del centre", detail: "Internet", faint: true },
+    { name: "Ubuntu Server", detail: "192.168.1.8 · elteunom.internal", has: ["Kea", "BIND", "nftables"], adds: ["vsftpd", "FTPS", "SFTP"] },
+    { name: "Ubuntu Desktop", detail: "adreça per DHCP", has: ["ftp", "lftp", "sftp", "client gràfic"] },
+  ]}
+  links={["puigcastellar1", "personal1 · 192.168.1.0/24"]}
+  caption="En gris, el que ja tens del RA2. En blau, el que hi afegeixes ara."
+/>
+
+| Màquina | Targetes | Paper |
+|---|---|---|
+| Ubuntu **Server** | puigcastellar1 + personal1 | DHCP, DNS, porta d'enllaç, FTP i SFTP |
+| Ubuntu **Desktop** | només personal1 | Client, sense configurar res a mà |
+
+Parteix del servidor de l'[A2.3](../../../ra2/activitats/a2-3-kea-i-bind/) o del de l'[A3.1](../../activitats/a3-1-servidor-ftp/). Fes-ne una còpia abans de començar.
+
+<Callout kind="nota">
+
+**Tens dues hores.** Munta el servidor amb els teus documents de l'A3.1 a l'A3.3, no des de zero amb la guia. Reserva la segona hora per als casos. Si el teu DNS no funciona, treballa amb la IP i deixa'n constància.
+
+</Callout>
+
+## L'encàrrec
+
+Una petita empresa, `elteunom.internal`, vol un sol servidor de fitxers amb tres tipus d'accés:
+
+| Qui | Com entra | On aterra | Què pot fer |
+|---|---|---|---|
+| L'equip: `marta` i `pau` | **FTPS**, port 21 | El seu directori, enjaulat | Pujar i baixar a `fitxers/` |
+| Qualsevol de la xarxa | **FTP anònim**, port 21 | `/srv/ftp` | Només llistar i baixar |
+| Un client extern: `client1` | **SFTP**, port 22 | El seu directori, enjaulat | Pujar a `entrega/`, sense consola |
+
+Un quart compte, `becari`, és al grup de l'equip però encara **no** ha d'entrar per FTP.
+
+## Què has de fer
+
+1. Deixar el servidor com al final de l'[A2.3](../../../ra2/activitats/a2-3-kea-i-bind/): `192.168.1.8/24` a `personal1`, Kea, la teva zona i el NAT.
+2. Tenir a la zona l'àlies **`ftp`** del servidor.
+3. Instal·lar **vsftpd** escoltant només per `personal1`.
+4. Crear el grup `ftpusers` amb `marta`, `pau` i `becari`, i deixar entrar per FTP només `marta` i `pau`.
+5. Enjaular-los al seu directori, amb una carpeta `fitxers/` on puguin escriure.
+6. Publicar `/srv/ftp` per a l'anònim, de **només lectura**, amb una carpeta `manuals/` i un fitxer gran per provar velocitats.
+7. Aplicar els límits de la taula.
+8. **Forçar FTPS** per als comptes amb nom. L'anònim continua en clar: només baixa coses públiques.
+9. Crear `client1` al grup `sftpusers`: entra per SFTP, enjaulat, i no té consola ni FTP.
+10. Respondre els casos del final de la pàgina.
+
+| Límit | Anònim | Equip |
+|---|---|---|
+| Sessions des de la mateixa IP | 3 en total | 3 en total |
+| Velocitat màxima | 1 MiB/s | 4 MiB/s |
+| Sessions simultànies al servidor | 30 en total | 30 en total |
+| Temps sense escriure cap ordre | 5 minuts | 5 minuts |
+
+Els límits van en unitats humanes. A la configuració, en bytes per segon i en segons: la conversió la fas tu.
+
+### On trobaràs ajuda
+
+| Què has de fer | On ho tens |
+|---|---|
+| La xarxa del RA2 i l'àlies `ftp` | Activitats [A2.3](../../../ra2/activitats/a2-3-kea-i-bind/) i [A3.1](../../activitats/a3-1-servidor-ftp/) |
+| Comptes, llista blanca i gàbia | Guia [G3.1](../../guies/g3-1-vsftpd/) i el teu document de l'[A3.1](../../activitats/a3-1-servidor-ftp/) |
+| Anònim i límits | Guia [G3.1](../../guies/g3-1-vsftpd/) i el teu document de l'[A3.2](../../activitats/a3-2-ftp-public-i-limits/) |
+| FTPS forçat | Guia [G3.1](../../guies/g3-1-vsftpd/), «Les directives de FTPS» |
+| SFTP enjaulat | Guia [G3.2](../../guies/g3-2-sftp/) i el teu document de l'[A3.3](../../activitats/a3-3-sftp-i-xifrat/) |
+
+## Tres accessos, dues gàbies
+
+<Callout kind="recordatori">
+
+Les dues gàbies tenen la mateixa regla: l'arrel és de `root` i no s'hi pot escriure. L'usuari escriu en una carpeta de dins. SSH, a més, ho exigeix a **tota la ruta**.
+
+</Callout>
+
+<Chroot user="marta" other="pau" folder="fitxers" />
+
+La llista blanca de vsftpd decideix qui entra pel port 21. Hi han de ser `marta`, `pau`, `anonymous` i `ftp`. No hi han de ser ni `becari` ni `client1`.
+
+## Qui xifra i qui no
+
+Amb el TLS forçat només per als comptes locals, el port 21 serveix dues coses diferents. El client `ftp` de sempre no sap xifrar:
+
+<Sequence
+  left="Client ftp"
+  right="vsftpd"
+  steps={[
+    { dir: "<", msg: "220 (vsFTPd 3.0.5)" },
+    { dir: ">", msg: "USER anonymous" },
+    { dir: "<", msg: "230 Login successful.", note: "l'anònim entra en clar: només hi ha coses públiques" },
+    { dir: ">", msg: "QUIT" },
+    { dir: ">", msg: "USER marta", note: "connexió nova, sense AUTH TLS" },
+    { dir: "<", msg: "530 Non-anonymous sessions must use encryption.", note: "el servidor no deixa ni enviar la contrasenya", kind: "warn" },
+  ]}
+  caption="Amb lftp o un client gràfic amb FTPS explícit, marta demana AUTH TLS abans d'enviar USER i PASS."
+/>
+
+## Dues decisions que has de prendre tu
+
+**Amb quins permisos arriben els fitxers de l'equip.** Decideix el `local_umask` i justifica'l. Pensa-hi: de vegades l'administrador copia fitxers de l'equip al repositori públic.
+
+**Com et connectes tu per administrar.** `client1` fa servir el port 22 com tu. Decideix si l'SSH ha d'escoltar per les dues targetes o només per `personal1`, i explica què guanyes i què perds.
+
+## Com sabràs que ho has fet bé
+
+Abans d'entregar, has de poder respondre **sí** a totes aquestes preguntes, amb la sortida d'una comanda o una captura al davant:
+
+- `ss -lntp` mostra el port 21 **només** a `192.168.1.8`.
+- Des del client, `ftp.elteunom.internal` resol a la IP del servidor.
+- `marta` entra amb `lftp` per FTPS, puja un fitxer a `fitxers/` i el torna a baixar. `pwd` diu `/`.
+- `marta` amb el client `ftp` rep `530 Non-anonymous sessions must use encryption`.
+- `becari` i `client1` reben un error en entrar per FTP.
+- L'anònim llista i baixa de `manuals/`, i `put` falla.
+- Amb tres sessions obertes des del client, la quarta es rebutja.
+- El fitxer gran baixa clarament més de pressa amb `marta` que com a anònim.
+- `client1` entra per `sftp`, puja a `entrega/` i no surt del seu directori. Amb `ssh`, la sessió es tanca.
+- Una captura amb `tcpdump` del port 21 ensenya el `USER anonymous`, però no el `PASS` de `marta`.
+
+## Problemes
+
+### El servei no arrenca després d'ajuntar les configuracions
+
+**Causa** Una directiva repetida amb valors diferents, un nom de directiva mal escrit o una arrel de gàbia escrivible.
+
+**Solució** `journalctl -u vsftpd -n 20`. Repassa que cada directiva surti **una sola vegada** al fitxer.
+
+### L'anònim ja no entra des que hi ha la llista blanca
+
+**Causa** `userlist_deny=NO` rebutja tothom que no hi sigui, també `anonymous` i `ftp`.
+
+**Solució** Afegeix-los a `/etc/vsftpd.userlist`.
+
+### Després de tocar el `sshd_config`, no pots entrar per SSH
+
+**Causa** El bloc `Match` no és al final, o hi ha un error de sintaxi.
+
+**Solució** `sudo sshd -t` abans de reiniciar, i una segona sessió oberta mentre proves.
+
+## Casos de diagnòstic
+
+Quan alguna cosa falla, no toquis la configuració a cegues. Puja l'escala des de baix: el primer graó que falla és on és el problema.
+
+<DiagnosticFtp
+  rungs={[
+    { layer: "Xarxa", cmd: "ping 192.168.1.8", symptoms: ["Destination Host Unreachable", "no demana l'usuari"] },
+    { layer: "Nom", cmd: "dig ftp.elteunom.internal", symptoms: ["Name or service not known", "NXDOMAIN"] },
+    { layer: "Servei i port", cmd: "sudo ss -lntp", symptoms: ["Connection refused", "*:21"] },
+    { layer: "Compte", cmd: "journalctl -u vsftpd -n 20", symptoms: ["530 Login incorrect", "530 Permission denied"] },
+    { layer: "Gàbia i permisos", cmd: "ls -ld de tota la ruta", symptoms: ["500 OOPS", "550", "553"] },
+    { layer: "Canal de dades", cmd: "passive al client", symptoms: ["ls es queda penjat", "425"] },
+  ]}
+  caption="Si el graó 4 falla, no té sentit mirar el canal de dades: la sessió ni tan sols ha començat."
+/>
+
+Per a cada cas, digues a quin graó és el problema, què l'ha causat i com el corregeixes. Escriu-hi la línia o la comanda exacta.
+
+## A. Comptes i gàbies
+
+### 1. `pau` no pot entrar
+
+`pau` escriu bé la contrasenya i rep:
+
+```text title="Client ftp"
+500 OOPS: vsftpd: refusing to run with writable root inside chroot()
+```
+
+Al servidor:
+
+```bash title="Terminal"
+ls -ld /home/pau /home/pau/fitxers
+# drwxr-xr-x 3 pau pau 4096 /home/pau
+# drwxr-xr-x 2 pau pau 4096 /home/pau/fitxers
+```
+
+- Per què vsftpd es nega a servir-lo?
+- Un company proposa `allow_writeable_chroot=YES`. Què hi perds?
+- Escriu les comandes que ho arreglen sense tocar el `vsftpd.conf`.
+
+### 2. La contrasenya és bona, però no entra
+
+Has creat `marta` amb `-s /usr/sbin/nologin` perquè no pugui obrir consola. Des del client, `lftp` respon `530 Login incorrect`. Al servidor:
+
+```text title="journalctl -u vsftpd"
+pam_shells(vsftpd:auth): User has an invalid shell '/usr/sbin/nologin'
+```
+
+- Per què el client no diu res de la _shell_?
+- Quin fitxer has de tocar perquè `marta` entri sense tenir consola?
+- `marta` és a la llista blanca. Què vol dir que el missatge sigui `530 Login incorrect` i no `530 Permission denied`?
+
+### 3. El manual que l'anònim no veu
+
+`marta` ha pujat `manual.pdf`. L'administrador el publica:
+
+```bash title="Terminal"
+sudo cp /home/marta/fitxers/manual.pdf /srv/ftp/manuals/
+ls -l /srv/ftp/manuals/
+# -rw-r--r-- 1 root root 812345 guia.pdf
+# -rw------- 1 root root 524288 manual.pdf
+```
+
+L'anònim llista `manuals/` i només veu `guia.pdf`.
+
+- Per què `manual.pdf` ha arribat amb `rw-------`? Quina directiva ho decideix?
+- Quina directiva de l'anònim l'amaga?
+- Corregeix-ho de dues maneres: ara per a aquest fitxer, i per sempre per als que pugi l'equip.
+
+## B. Repositori públic i límits
+
+### 4. El repositori s'omple sol
+
+Al cap d'una setmana, `/srv/ftp/incoming` té 40 GB de fitxers que ningú de l'empresa no hi ha posat. La configuració diu:
+
+```text title="/etc/vsftpd.conf"
+anonymous_enable=YES
+anon_root=/srv/ftp
+write_enable=YES
+anon_upload_enable=YES
+anon_mkdir_write_enable=YES
+```
+
+```bash title="Terminal"
+ls -ld /srv/ftp/incoming
+# drwxrwxrwx 2 ftp ftp 4096 /srv/ftp/incoming
+```
+
+- Qui creus que hi ha pujat els fitxers, i per què?
+- Quines línies sobren, i quina ha de quedar perquè l'equip pugui continuar pujant?
+- Si un client extern ha d'enviar fitxers, com ho fa en aquest servidor?
+
+### 5. Massa connexions
+
+Una persona obre tres pestanyes anònimes en un client gràfic. Des del mateix ordinador, `marta` vol entrar i rep:
+
+```text title="lftp"
+421 There are too many connections from your internet address.
+```
+
+- Quina directiva ho provoca?
+- `marta` té un perfil diferent de l'anònim. Per què compta igual?
+- Què fa que aquestes tres pestanyes deixin lloc lliure sense que ningú les tanqui?
+
+## C. Xarxa, nom i canal de dades
+
+### 6. El nom no resol des del client
+
+Al servidor:
+
+```bash title="Terminal"
+dig @192.168.1.8 ftp.elteunom.internal +short
+# 192.168.1.8
+```
+
+Al client:
+
+```bash title="Terminal"
+dig ftp.elteunom.internal +short
+# (cap resposta)
+resolvectl dns
+# Link 2 (ens18): 1.1.1.1
+```
+
+- El problema és de BIND, de Kea o del client?
+- Quina opció de Kea l'ha causat, i quin valor hi falta?
+- Per què `ftp 192.168.1.8` sí que funciona?
+
+### 7. Escolta per massa llocs
+
+```bash title="Terminal"
+sudo ss -lntp
+# LISTEN 0 32   *:21        *:*  users:(("vsftpd",...))
+# LISTEN 0 128  0.0.0.0:22  *:*  users:(("sshd",...))
+```
+
+- Per quines targetes es pot arribar a l'FTP? Per què és un problema?
+- Quines directives de vsftpd falten, o sobren?
+- L'SSH també escolta per totes les targetes. Ho has de canviar? Relaciona-ho amb la teva decisió sobre com administres.
+
+### 8. `ls` es queda penjat en mode actiu
+
+`marta` entra bé. Amb el `debug` de `lftp` activat, veus:
+
+```text title="lftp"
+lftp marta@ftp.elteunom.internal:~> set ftp:passive-mode off
+lftp marta@ftp.elteunom.internal:~> ls
+---> PORT 192,168,1,57,180,21
+<--- 200 PORT command successful. Consider using PASV.
+---> LIST
+`ls' at 0 [Connecting...]
+```
+
+- Qui intenta obrir la connexió de dades, i cap a quin port? Calcula'l.
+- Per què pot fallar si el client té un tallafocs actiu?
+- Per què la sessió no es talla i `pwd` encara funciona?
+
+### 9. `ls` es queda penjat en mode passiu
+
+L'empresa afegeix un tallafocs al servidor:
+
+```text title="/etc/nftables.conf (fragment)"
+chain input {
+    type filter hook input priority 0; policy drop;
+    ct state established,related accept
+    iif "lo" accept
+    tcp dport { 21, 22 } accept
+}
+```
+
+Ara, amb el client en passiu:
+
+```text title="lftp"
+---> EPSV
+<--- 229 Entering Extended Passive Mode (|||47213|)
+`ls' at 0 [Connecting...]
+```
+
+- Per què el login funciona però el llistat no?
+- La regla `established,related` no ho salva. Per què? Pensa en el TLS: el tallafocs pot llegir el port dins del `229`?
+- Proposa una solució amb `pasv_min_port` i `pasv_max_port` i la regla de `nftables` que l'acompanya.
+
+## D. Xifratge
+
+### 10. vsftpd no arrenca després d'activar FTPS
+
+```text title="journalctl -u vsftpd"
+500 OOPS: unrecognised variable in config file: ssl_tlsv1_2
+```
+
+- Quina línia està malament, i com s'escriu?
+- Per què molts tutorials la porten així?
+- Després de corregir-la, quina comanda fas servir per comprovar que el servei arrenca?
+
+### 11. `client1` no pot entrar per SFTP
+
+`client1` escriu la contrasenya i la connexió es tanca:
+
+```text title="Client"
+client1@192.168.1.8's password:
+Connection closed by 192.168.1.8 port 22
+```
+
+Al servidor:
+
+```text title="journalctl -u ssh"
+fatal: bad ownership or modes for chroot directory "/home/client1"
+```
+
+```bash title="Terminal"
+ls -ld /home /home/client1 /home/client1/entrega
+# drwxr-xr-x 6 root    root    4096 /home
+# drwxrwxr-x 3 root    root    4096 /home/client1
+# drwxr-xr-x 2 client1 client1 4096 /home/client1/entrega
+```
+
+- Quina carpeta incompleix la regla? `client1` no hi pot escriure: per què SSH la rebutja igualment?
+- Escriu la comanda que ho arregla.
+- `client1` també prova `ssh` i rep `This service allows sftp connections only.` Quina línia del bloc `Match` ho fa?
+
+## E. Repte final
+
+### 12. Un servidor heretat
+
+Un company t'entrega el seu servidor. Diu que «funciona». Aquest és el seu `/etc/vsftpd.conf`:
+
+```text title="/etc/vsftpd.conf"
+listen=NO
+listen_ipv6=YES
+anonymous_enable=YES
+anon_root=/srv/ftp
+anon_upload_enable=NO
+local_enable=YES
+write_enable=YES
+local_umask=077
+chroot_local_user=NO
+userlist_enable=YES
+userlist_file=/etc/vsftpd.userlist
+userlist_deny=NO
+max_per_ip=3
+anon_max_rate=1
+local_max_rate=4
+idle_session_timeout=5
+ssl_enable=YES
+rsa_cert_file=/etc/ssl/certs/ssl-cert-snakeoil.pem
+rsa_private_key_file=/etc/ssl/private/ssl-cert-snakeoil.key
+```
+
+I la llista blanca:
+
+```text title="/etc/vsftpd.userlist"
+marta
+pau
+becari
+```
+
+La teva feina:
+
+1. Troba tots els errors respecte de l'encàrrec d'aquesta activitat. N'hi ha almenys set.
+2. Per a cadascun, digues què veuria un usuari o un atacant.
+3. Escriu el fitxer corregit sencer.
+4. Escriu les comandes que demostren que ara compleix l'encàrrec.
+
+## Què has d’entregar
+
+Un **document tècnic** amb el teu `/etc/vsftpd.conf`, el bloc `Match` del `sshd_config`, els permisos de totes les gàbies i les captures de cada punt de «Com sabràs que ho has fet bé». Justifica les dues decisions.
+
+Afegeix-hi les respostes raonades dels dotze casos. Quan demanin una correcció, escriu la línia o la comanda exacta.
+
+I respon, amb les teves paraules: **si la teva empresa obrís aquest servidor a Internet, quin dels tres accessos tancaries primer, i quin deixaries? Argumenta-ho amb el que has vist a la teva màquina.**
+
+## Al currículum
+
+<details class="fold">
+<summary>Mostra els criteris</summary>
+
+**CA 3.1** Estableix la utilitat i mode d'operació del servei de transferència de fitxers.
+
+**CA 3.2** Instal·la un servei de transferència de fitxers.
+
+**CA 3.3** Crea usuaris i grups per a accés remot al servidor.
+
+**CA 3.4** Configura l'accés anònim.
+
+**CA 3.5** Estableix límits en els diferents modes d'accés.
+
+**CA 3.6** Comprova l'accés al servidor, tant en mode actiu com en mode passiu.
+
+**CA 3.7** Realitza proves amb clients en línia d'ordres i en mode gràfic.
+
+</details>

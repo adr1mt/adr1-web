@@ -1,0 +1,148 @@
+---
+ref: T3.2
+title: "Comptes, accés anònim i límits"
+description: "Qui entra al servidor, fins on arriba i quant se'n pot endur."
+---
+
+import Callout from "../../../components/Callout.astro";
+import Chroot from "../../../components/Chroot.astro";
+import Limits from "../../../components/Limits.astro";
+import QuiEntra from "../../../components/QuiEntra.astro";
+import Question from "../../../components/Question.astro";
+import Quiz from "../../../components/Quiz.astro";
+
+## Què sabràs fer en acabar
+
+- Explicar què guanyes **enjaulant** un usuari al seu directori.
+- Crear usuaris i grups pensats per a accés remot.
+- Tancar cada usuari al seu directori amb **chroot**.
+- Decidir _qui_ pot entrar amb una llista blanca.
+- Comprovar el servei i llegir-ne el registre.
+
+## Enjaular l'usuari: chroot
+
+Sense `chroot_local_user`, qui entra per FTP es pot moure per **tot el sistema de fitxers**: pot baixar-se `/etc/passwd` o llegir els directoris dels companys. Té els permisos del seu compte, i això és massa.
+
+Un **chroot** canvia quin directori és l'arrel per a aquella sessió. L'usuari veu el seu directori personal com si fos `/` i no en pot sortir: el `cd ..` no el porta enlloc.
+
+<Chroot />
+
+És la diferència entre un compte de servei i un compte de sistema. Un usuari d'FTP no ha de poder passejar per la màquina.
+
+## El compte compartit de la petita empresa
+
+Un muntatge que es veu molt: un sol compte d'FTP, la contrasenya apuntada en un correu antic, i tothom hi entra. Proveïdors, clients i l'informàtic que va marxar fa dos anys.
+
+El dia que apareix un fitxer esborrat no hi ha manera de saber qui ha estat: el registre diu sempre el mateix nom. I quan algú deixa l'empresa, o es canvia la contrasenya a tothom o no es canvia a ningú.
+
+Un compte per persona no és burocràcia: és l'única cosa que fa que el registre serveixi per a alguna cosa i que donar de baixa un usuari sigui una ordre i prou.
+
+## Qui és l'usuari anònim
+
+L'accés anònim vol dir entrar sense compte: l'usuari escriu `anonymous` o `ftp` i, com a contrasenya, el seu correu o el que li sembli. Ningú no el comprova.
+
+Per dins no hi ha cap màgia. El servidor executa aquella sessió amb el compte del sistema `ftp`, que el paquet crea en instal·lar-se amb el directori `/srv/ftp`, i la tanca dins d'aquell directori sempre, sense haver de dir res.
+
+Serveix per publicar: manuals, controladors, imatges d'instal·lació. Tot allò que vols que qualsevol es pugui baixar sense demanar permís.
+
+Amb comptes propis, anònim i una llista d'autoritzats, cada sessió acaba en un lloc diferent:
+
+<QuiEntra />
+
+## Posar fre: connexions, velocitat i temps
+
+Els límits controlen sessions, velocitat i temps d’inactivitat. Alguns són globals i altres depenen del perfil. El límit de connexions per IP d’una instància FTP pot ser comú a anònims i comptes autenticats; consulta les possibilitats del producte a [G3.1](../../guies/g3-1-vsftpd/).
+
+La configuració concreta del producte es documenta a [G3.1](../../guies/g3-1-vsftpd/). Aquí importa identificar els permisos, límits i serveis que s’han de permetre o restringir.
+
+Les velocitats van en **bytes** per segon, no en bits: `512000` són 500 KB/s.
+
+<Limits />
+
+## Les quotes no són cosa del servidor FTP
+
+Cap opció del servidor FTP limita _l'espai en disc_ que ocupa un usuari. Els límits del servidor són de velocitat i de sessions; l'espai el controla el sistema de fitxers.
+
+Això es fa amb el paquet `quota`: es marca la partició amb l'opció `usrquota` a `/etc/fstab`, i després s'assigna a cada usuari un màxim de blocs amb `setquota`. `repquota` mostra com va cadascú.
+
+És feina del sistema operatiu, no del servei, i val igual per a l'FTP, el correu o una carpeta compartida.
+
+## El directori públic que va acabar sent un magatzem
+
+Als anys en què tothom tenia FTP anònim era habitual deixar una carpeta _incoming_ perquè la gent hi deixés fitxers. La idea era rebre feina de fora sense donar comptes.
+
+Els robots que rastregen Internet buscant carpetes anònimes escrivibles ho van convertir en un negoci: pel·lícules i programari pirata emmagatzemats gratis, amb l'ample de banda i la responsabilitat legal del propietari del servidor.
+
+Per això la regla és **anònim de només lectura**. Si has de rebre fitxers de fora, fes un compte amb nom, encara que sigui temporal.
+
+## Bones pràctiques
+
+<Callout kind="bones pràctiques">
+
+- **Un compte per persona**: amb un compte compartit no se sap mai qui ha esborrat què.
+- **L'arrel de la gàbia, de només lectura**; qui hi entra escriu en una carpeta de dins.
+- **L'anònim, només de lectura** si no vols que et facin de magatzem.
+- **Posa límits des del primer dia**: connexions, velocitat i temps d'inactivitat.
+- **Les quotes de disc són del sistema**, no del servei: si no vols que s'ompli, posa-les-hi.
+
+</Callout>
+
+## Problemes
+
+### L'usuari veu tot el sistema de fitxers
+
+**Causa** No s'ha enjaulat: entra al seu directori però en pot pujar.
+
+**Solució** Activa la gàbia i comprova-ho des del client amb un canvi de directori cap amunt.
+
+### El servei no arrenca després d'activar la gàbia
+
+**Causa** L'arrel de la gàbia és escrivible per l'usuari que hi queda tancat, i això no s'accepta.
+
+**Solució** Deixa l'arrel de només lectura i dona-li una subcarpeta on escriure.
+
+### El directori públic s'omple de fitxers de tothom
+
+**Causa** L'accés anònim s'ha deixat amb permís d'escriptura.
+
+**Solució** Públic vol dir de lectura; si algú hi ha de deixar coses, que ho faci amb compte propi.
+
+### Una sola persona ocupa tot l'ample de banda
+
+**Causa** No hi ha cap límit de velocitat ni de connexions simultànies.
+
+**Solució** Limita les sessions per IP i la velocitat per sessió.
+
+## Resum
+
+- El **chroot** tanca l'usuari dins de la seva carpeta: no en pot sortir.
+- L'arrel d'una jaula **no pot ser escrivible** per qui hi queda tancat.
+- L'accés **anònim** treballa amb un compte del sistema sense contrasenya.
+- Un directori públic ha de ser de **només lectura**, o s'omple de tot.
+- Els **límits** de connexions i velocitat són del servei; les **quotes** de disc, del sistema de fitxers.
+
+**Següent:** a la [T3.3 · FTPS i SFTP](../../teoria/t3-3-ftps-i-sftp/) veuràs com es deixa de transmetre en clar.
+
+## Comprova el que has après
+
+<Quiz>
+  <Question id="t3-2-chroot" type="single" statement="Què aconsegueixes amb <code>chroot_local_user=YES</code>?" explanation="El chroot limita l’arbre de directoris visible; no concedeix automàticament permisos d’escriptura." options={[["Que els usuaris puguin pujar fitxers", false], ["Que cada usuari vegi el seu directori com si fos l'arrel i no en pugui sortir", true], ["Que la connexió es xifri", false], ["Que només entrin els usuaris de la llista", false]]} />
+  <Question id="t3-2-usuari" type="single" statement="Amb quin compte del sistema treballa una sessió anònima?" explanation="L’anònim no té compte propi: vsftpd treballa amb l’usuari de sistema <code>ftp</code>, i el que veu és el directori d’aquest compte." options={[["<code>root</code>", false], ["<code>nobody</code>", false], ["<code>ftp</code>", true], ["<code>anonymous</code>, que es crea a cada connexió", false]]} />
+  <Question id="t3-2-arrel" type="single" statement="Per què <code>/srv/ftp</code> no pot ser escrivible?" explanation="L’arrel de la jaula ha de complir els requisits del servei; l’escriptura es dona en una carpeta interior." options={[["Perquè si no, no es pot llegir", false], ["Perquè el servei es nega a fer un chroot sobre una arrel escrivible", true], ["Perquè el sistema de fitxers no ho permet", false], ["Perquè aleshores caldria activar el mode passiu", false]]} />
+  <Question id="t3-2-quota" type="single" statement="Vols que cap usuari ocupi més d'1 GB al servidor. Què fas servir?" explanation="La quota limita l’espai ocupat; els límits de velocitat o sessions controlen altres recursos." options={[["<code>local_max_rate</code>", false], ["<code>max_per_ip</code>", false], ["Les quotes del sistema de fitxers", true], ["<code>anon_umask</code>", false]]} />
+</Quiz>
+
+## Al currículum
+
+<details class="fold">
+<summary>Mostra els criteris</summary>
+
+**Contingut 3.1** Usuaris i grups. Accés anònim. Permisos. Quotes. Límit d'amplada de banda.
+
+**CA 3.3** Crea usuaris i grups per a accés remot al servidor.
+
+**CA 3.4** Configura l'accés anònim.
+
+**CA 3.5** Estableix límits en els diferents modes d'accés.
+
+</details>

@@ -1,0 +1,127 @@
+---
+// Who gets into the FTP server and where they land: one row per login, from
+// the name typed, through the access check, to the directory the session sees.
+// `kind` colours the row: 'local' (jailed account), 'anon' (public, read only)
+// or 'deny' (stopped before reaching any directory).
+interface Row {
+  login: string;
+  who: string;
+  check: string;
+  lands: string;
+  rights: string;
+  kind: 'local' | 'anon' | 'deny';
+}
+interface Props {
+  rows?: Row[];
+  caption?: string;
+}
+const {
+  rows = [
+    {
+      login: 'alumne1',
+      who: 'usuari del sistema, a la llista',
+      check: 'contrasenya del compte',
+      lands: '/home/alumne1',
+      rights: 'el veu com a /; escriu a fitxers/',
+      kind: 'local',
+    },
+    {
+      login: 'anonymous',
+      who: 'sense compte, com el compte ftp',
+      check: 'cap: ningú no comprova el correu',
+      lands: '/srv/ftp',
+      rights: 'el veu com a /; només lectura',
+      kind: 'anon',
+    },
+    {
+      login: 'convidat',
+      who: 'fora de la llista o a /etc/ftpusers',
+      check: 'rebutjat',
+      lands: '530',
+      rights: 'no arriba a cap directori',
+      kind: 'deny',
+    },
+  ],
+  caption = 'Verd: compte propi, enjaulat al seu directori. Blau: anònim, enjaulat al directori públic. Vermell: no passa del control d\'accés.',
+} = Astro.props;
+---
+
+<figure class="who">
+  <ol>
+    {rows.map((r) => (
+      <li class={r.kind}>
+        <div class="step">
+          <span class="label">Entra com</span>
+          <code class="main">{r.login}</code>
+          <span class="sub">{r.who}</span>
+        </div>
+        <span class="arrow" aria-hidden="true"></span>
+        <div class="step">
+          <span class="label">Control</span>
+          <span class="main check">{r.check}</span>
+        </div>
+        <span class="arrow" aria-hidden="true"></span>
+        <div class="step dest">
+          <span class="label">{r.kind === 'deny' ? 'Resposta' : 'Aterra a'}</span>
+          <code class="main">{r.lands}</code>
+          <span class="sub">{r.rights}</span>
+        </div>
+      </li>
+    ))}
+  </ol>
+  {caption && <figcaption>{caption}</figcaption>}
+</figure>
+
+<style>
+  .who {
+    margin: 1.75rem 0;
+    padding: 1rem;
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+    container-type: inline-size;
+  }
+  ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.75rem; }
+  li {
+    --c: var(--muted);
+    --soft: var(--bg-soft);
+    display: flex; flex-direction: column; align-items: stretch;
+    padding: 0.25rem 0 0.25rem 0.75rem;
+    border-left: 3px solid var(--c);
+  }
+  .local { --c: var(--ok); --soft: var(--ok-soft); }
+  .anon { --c: var(--accent); --soft: var(--accent-soft); }
+  .deny { --c: var(--ko); --soft: var(--ko-soft); }
+  .step { display: flex; flex-direction: column; gap: 0.1rem; min-width: 0; }
+  .label { font-size: 0.6875rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+  .main { font-size: 0.875rem; font-weight: 600; overflow-wrap: anywhere; }
+  code.main { background: none; padding: 0; color: var(--ink); }
+  .check { font-weight: 400; }
+  .deny .check { color: var(--ko); font-weight: 600; }
+  .dest code.main { color: var(--c); }
+  .dest {
+    padding: 0.25rem 0.5rem;
+    border-radius: var(--radius);
+    background: var(--soft);
+  }
+  .sub { font-size: 0.8125rem; color: var(--muted); overflow-wrap: anywhere; }
+  .arrow { position: relative; height: 1.25rem; }
+  .arrow::before {
+    content: ''; position: absolute; left: 0.75rem; top: 0; bottom: 0.3rem;
+    border-left: 2px solid var(--rule-strong);
+  }
+  .arrow::after {
+    content: ''; position: absolute; left: calc(0.75rem - 0.3rem); bottom: 0;
+    border: 0.3rem solid transparent; border-bottom: 0; border-top: 0.45rem solid var(--rule-strong);
+  }
+  @container (min-width: 36rem) {
+    li { flex-direction: row; align-items: center; }
+    .step { flex: 1 1 0; }
+    .arrow { flex: 0 0 1.5rem; height: 1rem; }
+    .arrow::before { left: 0; right: 0.4rem; top: 50%; bottom: auto; border-left: 0; border-top: 2px solid var(--rule-strong); }
+    .arrow::after {
+      left: auto; right: 0; top: 50%; bottom: auto; transform: translateY(-50%);
+      border: 0.3rem solid transparent; border-right: 0; border-left: 0.45rem solid var(--rule-strong);
+    }
+  }
+  figcaption { margin-top: 1rem; font-size: 0.875rem; color: var(--muted); }
+</style>

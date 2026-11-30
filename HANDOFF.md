@@ -24,7 +24,9 @@ se convierte y se revisa a mano. RA3–RA8 no tienen web pública hasta que se m
   RA2 (A2.3): Kea, BIND y NAT, con `ftp.elteunom.internal`; con la IP si el DNS falla.
 - G3.1: nuevo apartado «Només per la targeta interna» (`listen_address`) y el
   párrafo de `max_per_ip`, que estaba suelto al principio, movido a los límites.
-- Pendiente: T3.2, T3.3, G3.2, A3.2, A3.3, práctica integradora, Heimdall y test.
+- Añadidas T3.2, T3.3, G3.2, A3.2, A3.3 (red del RA2) y A3.4 integradora con
+  `draft: true` hasta que el profesor la revise.
+- Pendiente: S6 (examen Heimdall + tests Moodle) y pasar los cambios al HTML de `material/RA3`.
 
 ## Siguiente paso
 

@@ -1,0 +1,136 @@
+---
+ref: A3.3
+title: "Tancar l'FTP en clar"
+description: "Veure la contrasenya viatjant, i deixar el servei de manera que ja no es pugui veure."
+---
+
+import Callout from "../../../components/Callout.astro";
+import Topologia from "../../../components/Topologia.astro";
+
+## Amb què treballaràs
+
+### Abans de començar
+
+D'aquest RA: les teories [T3.2](../../teoria/t3-2-comptes-i-limits/) (comptes i jaules) i [T3.3](../../teoria/t3-3-ftps-i-sftp/) (FTPS i SFTP), i les guies [G3.1](../../guies/g3-1-vsftpd/) i [G3.2](../../guies/g3-2-sftp/). Tenir feta l'activitat [A3.1](../../activitats/a3-1-servidor-ftp/). Et convé tenir fresca la captura de trànsit del [RA1](../../../ra1/).
+
+Treballes sobre la mateixa xarxa: el servidor del RA2 amb el vsftpd de l'[A3.1](../../activitats/a3-1-servidor-ftp/). No hi afegeixes cap màquina. Hi afegeixes el xifratge: el TLS al vsftpd i l'SFTP del servidor SSH que ja tens.
+
+<Topologia
+  nodes={[
+    { name: "Xarxa del centre", detail: "Internet", faint: true },
+    { name: "Ubuntu Server", detail: "192.168.1.8 · ftp.elteunom.internal", has: ["Kea", "BIND", "nftables", "vsftpd"], adds: ["FTPS", "SFTP", "tcpdump"] },
+    { name: "Ubuntu Desktop", detail: "adreça per DHCP", has: ["ftp", "client gràfic"], adds: ["lftp", "sftp"] },
+  ]}
+  links={["puigcastellar1", "personal1 · 192.168.1.0/24 · aquí captures"]}
+  caption="En gris, el que ja tens del RA2 i de l'A3.1. En blau, el que afegeixes en aquesta activitat. La captura es fa al servidor, per la targeta de personal1."
+/>
+
+| Màquina | Targetes | Adreça |
+|---|---|---|
+| Ubuntu **Server** | puigcastellar1 + personal1 | `192.168.1.8/24` a personal1 |
+| Ubuntu **Desktop** | només personal1 | Per DHCP, del teu Kea |
+
+**Preparació del client:** comprova que disposa de les eines de la guia. El client surt a Internet pel teu NAT, així que pots instal·lar-hi paquets sense tocar-ne les targetes.
+
+Parteix del servidor de l'[A3.1](../../activitats/a3-1-servidor-ftp/), amb un usuari local enjaulat que ja pot pujar i baixar fitxers per FTP. En aquesta mateixa pràctica compararàs el servei abans i després del xifratge.
+
+<Callout kind="nota">
+
+**Si el teu DNS no funciona**, no et quedis encallat: fes l'activitat amb la IP, `192.168.1.8`, i deixa'n constància al document. Perds les comprovacions del nom, no la resta.
+
+</Callout>
+
+## Què has de fer
+
+1. Comprovar que l'usuari enjaulat de l'[A3.1](../../activitats/a3-1-servidor-ftp/) entra per `ftp.elteunom.internal` i hi pot llegir i escriure abans de capturar l'FTP en clar.
+2. **Capturar** al servidor, per la targeta de `personal1`, una sessió que obris des del client, i localitzar l'usuari i la contrasenya al trànsit.
+3. Activar **FTPS** i forçar-lo, de manera que ja no s'accepti cap sessió en clar.
+4. Repetir la captura i demostrar que ara no s'hi llegeix res.
+5. Oferir **SFTP** per al mateix usuari, enjaulat i sense consola.
+
+| Ha de poder | No ha de poder |
+|---|---|
+| Entrar per SFTP i moure fitxers | Obrir una sessió de consola per SSH |
+| Entrar per FTPS amb un client compatible | Entrar per FTP en clar |
+| Escriure dins de la seva carpeta | Sortir del seu directori |
+
+### On trobaràs ajuda
+
+| Què has de fer | On ho tens |
+|---|---|
+| Servidor amb usuari enjaulat | Activitat [A3.1](../../activitats/a3-1-servidor-ftp/) i guia [G3.1](../../guies/g3-1-vsftpd/) |
+| Capturar el trànsit del port 21 | Teoria [T3.3](../../teoria/t3-3-ftps-i-sftp/#mira-la-contrasenya-passar-en-clar), amb la targeta de `personal1` en lloc de `lo` |
+| Activar i forçar el TLS | Guia [G3.1](../../guies/g3-1-vsftpd/#les-directives-de-ftps), FTPS |
+| Client amb suport d'FTPS | Guia [G3.1](../../guies/g3-1-vsftpd/#xifrar-les-sessions-amb-ftps): `lftp` o un client gràfic |
+| Bloc `Match` i permisos del chroot | Guia [G3.2](../../guies/g3-2-sftp/) |
+
+## Captura només la teva màquina
+
+<Callout kind="recordatori">
+
+La captura s'ha de fer sobre el teu servidor i la teva sessió. Escoltar el trànsit d'altres persones sense permís no és una pràctica d'aula: és una infracció.
+
+I fes servir una contrasenya de prova. No et convé veure la teva contrasenya real escrita en una captura que després entregaràs.
+
+</Callout>
+
+## Dues decisions que has de prendre tu
+
+**Si el port 21 ha de continuar obert.** Un cop tens SFTP funcionant, pots mantenir l'FTPS o retirar el servei. Tria i argumenta-ho: quines compatibilitats guanyes i què et costa mantenir-lo.
+
+**Com convius amb el certificat autosignat.** El client es queixarà. Decideix si l'acceptes, si en desactives la verificació o si generes el teu, i explica què implica cada opció fora de l'aula.
+
+## Com sabràs que ho has fet bé
+
+- Des del client, `ftp.elteunom.internal` resol a la IP del servidor.
+- Tens una captura, feta a `personal1`, on es llegeixen `USER` i `PASS` abans d'activar el TLS.
+- Tens la mateixa captura després, on el contingut ja no és llegible.
+- Un client sense suport de TLS ja **no** pot autenticar-se.
+- Un client amb FTPS entra i transfereix fitxers correctament.
+- `sftp` funciona amb l'usuari, pel nom `ftp.elteunom.internal`, i `ssh` amb el mateix compte no dona consola.
+- Per SFTP, l'usuari no pot sortir del seu directori.
+
+## Problemes
+
+### A la captura no surt res
+
+**Causa** Estàs escoltant per la targeta que no toca: si el client és una altra màquina, no és `lo`.
+
+**Solució** Tria la interfície de `personal1`, o fes la prova des del mateix servidor.
+
+### Cap client no pot entrar després d'activar el TLS
+
+**Causa** Has forçat el xifratge, que és el que volies, i estàs provant amb un client que no en fa.
+
+**Solució** Prova amb `lftp` o amb un client gràfic amb FTPS explícit.
+
+### La sessió d'SFTP es tanca de seguida
+
+**Causa** Permisos del `ChrootDirectory`: alguna carpeta de la ruta no és de `root` o és escrivible pel grup.
+
+**Solució** Mira el registre del servei SSH i després `ls -ld` de tota la ruta.
+
+### Després de tocar el `sshd_config` no pots entrar per SSH
+
+**Causa** El bloc `Match` no és al final i s'aplica a tothom.
+
+**Solució** Valida sempre amb `sshd -t` abans de reiniciar, i no tanquis la sessió que ja tens oberta fins a comprovar-ho.
+
+## Què has d’entregar
+
+Un **document tècnic** amb les dues captures comparades, les configuracions d'FTPS i d'SFTP, i les proves de cada fila de la taula del que ha de poder i no ha de poder.
+
+Respon-hi també, amb les teves paraules: **si haguessis de deixar només un dels dos serveis a una empresa, quin triaries i per què? Argumenta-ho amb el que has vist a la teva màquina, no amb el que has llegit.**
+
+## Al currículum
+
+<details class="fold">
+<summary>Mostra els criteris</summary>
+
+**CA 3.2** Instal·la un servei de transferència de fitxers.
+
+**CA 3.6** Comprova l'accés al servidor, tant en mode actiu com en mode passiu.
+
+**CA 3.7** Realitza proves amb clients en línia d'ordres i en mode gràfic.
+
+</details>

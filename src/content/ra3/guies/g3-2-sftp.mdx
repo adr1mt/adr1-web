@@ -1,0 +1,124 @@
+---
+ref: G3.2
+title: "Guia: SFTP d'OpenSSH"
+description: "Transferència xifrada sense instal·lar cap servei nou."
+---
+
+import Callout from "../../../components/Callout.astro";
+
+## Què hi ha en aquesta guia
+
+Documentació oficial: `man sshd_config` i [openssh.com/manual.html](https://www.openssh.com/manual.html)
+
+- No s'instal·la res: l'SFTP ja ve amb el servidor SSH.
+- Tot es configura a `/etc/ssh/sshd_config`.
+
+## El bloc Match del sshd_config
+
+SFTP enjaulat, **al final** de `/etc/ssh/sshd_config`:
+
+```text title="Fitxer · sshd_config"
+Match Group sftpusers
+    ChrootDirectory /home/%u
+    ForceCommand internal-sftp
+    AllowTcpForwarding no
+    X11Forwarding no
+```
+
+El `%u` és el nom de qui entra. Tot el que ve després d'un `Match` s'aplica només a aquell grup, i per això ha d'anar al final del fitxer.
+
+## El chroot de SSH és més exigent que el de vsftpd
+
+`ChrootDirectory` imposa una condició que sorprèn tothom la primera vegada: el directori **i tots els que hi ha per sobre** han de ser de `root` i no escrivibles per ningú més.
+
+És a dir, `/home/alumne1` ha de ser de `root:root` amb permisos `755`, i la carpeta on l'usuari sí que escriu ha d'anar a dins. Exactament el mateix esquema que a la [T3.2](../../teoria/t3-2-comptes-i-limits/), però aquí sshd ho comprova sense excepcions.
+
+Si no es compleix, la connexió es talla de seguida i el missatge del client no diu per què. Qui t'ho explica és el registre del servidor.
+
+## Enjaular un grup dins de SFTP
+
+1. **Prepara el grup d'SFTP** i posa-hi l'usuari:
+
+   ```bash title="Terminal"
+   sudo groupadd sftpusers
+   sudo usermod -aG sftpusers alumne1
+   ```
+
+2. **Afegeix el bloc `Match`** al final de `/etc/ssh/sshd_config`, valida i recarrega:
+
+   ```bash title="Terminal"
+   sudo nano /etc/ssh/sshd_config
+   sudo sshd -t
+   sudo systemctl restart ssh
+   ```
+
+3. **Prova l'SFTP** des del client, i mira que no et doni consola:
+
+   ```bash title="Terminal"
+   sftp alumne1@192.168.1.8
+   ssh alumne1@192.168.1.8
+   ```
+
+   El primer ha d'entrar i el segon s'ha de tancar amb `This service allows sftp connections only`. Dins de l'SFTP funcionen `ls`, `get`, `put` i `bye`, com a l'FTP.
+
+## Comprovar la gàbia des del client
+
+1. **El fitxer és vàlid** abans de recarregar res:
+
+   ```bash title="Terminal"
+   sudo sshd -t
+   ```
+
+   Si no diu res, endavant.
+
+2. **L'usuari entra per SFTP i no en surt.** Des d'una altra màquina:
+
+   ```bash title="Terminal"
+   sftp alumne1@192.168.1.8
+   ```
+
+   `pwd` ha de dir `/`, i `cd /etc` ha de fallar.
+
+3. **I no té consola:**
+
+   ```bash title="Terminal"
+   ssh alumne1@192.168.1.8
+   ```
+
+   La sessió s'ha de tancar tot seguit. Si dona un símbol de sistema, el `ForceCommand` no s'està aplicant.
+
+## Bones pràctiques
+
+<Callout kind="bones pràctiques">
+
+- **Valida sempre amb `sshd -t`** abans de recarregar: un `sshd_config` trencat et deixa fora de la màquina.
+- **Enjaula per grup, no per usuari**: donar d'alta algú nou és afegir-lo al grup, no tornar a tocar la configuració.
+- **El bloc `Match` va al final del fitxer**: tot el que ve després només s'aplica a aquell grup.
+- **Deixa oberta una segona sessió SSH** mentre proves, per si la recàrrega et tanca la primera.
+- **SFTP abans que FTPS** sempre que puguis: un sol port i cap certificat a mantenir.
+
+</Callout>
+
+## Problemes
+
+### L'SFTP es tanca just després d'autenticar
+
+**Causa** El `ChrootDirectory` o algun directori superior no és de `root`, o és escrivible pel grup.
+
+**Solució** `sudo journalctl -u ssh -n 20` ho diu clar, i després `ls -ld` de tota la ruta.
+
+### El bloc `Match` afecta tothom
+
+**Causa** Està enmig del fitxer: tot el que ve darrere queda dins del `Match`.
+
+**Solució** Mou-lo al final i valida amb `sudo sshd -t`.
+
+## Resum
+
+| Comanda | Per a què serveix |
+|---|---|
+| `sudo sshd -t` | Validar el fitxer abans de recarregar |
+| `sudo systemctl restart ssh` | Aplicar els canvis |
+| `sftp usuari@servidor` | Provar l'accés |
+| `ssh usuari@servidor` | Comprovar que no dona consola |
+| `journalctl -u ssh -n 20` | Saber per què es talla la sessió |

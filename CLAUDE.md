@@ -37,7 +37,9 @@ Herramientas (`/herramientas/`, utilidades en el navegador; de momento IPCalc).
   (secuencias como DORA), `Quiz` + `Question` (autoevaluación, solo en teoría).
   Diagramas (HTML + CSS, sin JS, legibles a 320 px): `Sequence` (diálogo cliente-servidor con
   flechas), `Topologia` (cadena de máquinas, con servicios previos y nuevos), `FtpModes`
-  (actiu/passiu con pestañas CSS) y `Chroot` (disco real frente a lo que ve el usuario).
+  (actiu/passiu con pestañas CSS) `Chroot` (disco real frente a lo que ve el usuario), `QuiEntra` (local, anònim
+  o denegat), `Limits` (límites de vsftpd), `XifratCompara` (FTP vs FTPS vs SFTP: puertos, capas,
+  qué ve una captura) y `DiagnosticFtp` (escalera de diagnóstico, de la red al canal de datos).
   Los bloques de código llevan título: ```` ```bash title="Terminal" ````.
   La salida de terminal con colores (`ip -c a`, `systemctl status`) va en ```` ```ansi ````
   con los códigos de escape reales (carácter ESC): `1;36` cian, `1;33` amarillo, `1;35` magenta,

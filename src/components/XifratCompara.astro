@@ -1,0 +1,138 @@
+---
+// Side-by-side comparison of transfer protocols (FTP, FTPS, SFTP): ports used,
+// protocol layers (top = application, bottom = TCP) and what a packet capture
+// shows. Columns wrap into a single stack on narrow screens; no script.
+interface Port {
+  n: string;
+  what: string;
+  enc?: boolean;
+}
+interface Layer {
+  name: string;
+  enc?: boolean; // the layer that encrypts
+  inside?: boolean; // carried inside the encrypted layer
+}
+interface Seen {
+  t: string;
+  clear?: boolean; // readable secret: drawn as a warning
+}
+interface Item {
+  name: string;
+  tag: string;
+  ports: Port[];
+  layers: Layer[];
+  sees: Seen[];
+}
+interface Props {
+  items: Item[];
+  caption?: string;
+}
+const { items, caption } = Astro.props;
+---
+
+<figure class="xc">
+  <div class="grid">
+    {items.map((it) => (
+      <section class="proto" aria-label={it.name}>
+        <p class="name"><b>{it.name}</b> <span>{it.tag}</span></p>
+
+        <p class="k">Ports</p>
+        <ul class="ports">
+          {it.ports.map((p) => (
+            <li class:list={{ enc: p.enc }}>
+              <code>{p.n}</code> <span>{p.what}</span>
+            </li>
+          ))}
+        </ul>
+
+        <p class="k">Capes</p>
+        <ol class="stack">
+          {it.layers.map((l) => (
+            <li class:list={{ enc: l.enc, inside: l.inside }}>
+              {l.name}
+              {l.enc && <small> · xifra</small>}
+            </li>
+          ))}
+        </ol>
+
+        <p class="k">Què veu qui captura</p>
+        <ul class="sees">
+          {it.sees.map((s) => (
+            <li class:list={s.clear ? 'clear' : 'opaque'}><code>{s.t}</code></li>
+          ))}
+        </ul>
+      </section>
+    ))}
+  </div>
+  {caption && <figcaption>{caption}</figcaption>}
+</figure>
+
+<style>
+  .xc {
+    margin: 1.75rem 0;
+    padding: 1rem;
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+    gap: 1.25rem 1rem;
+  }
+  .proto { min-width: 0; }
+  .name {
+    margin: 0 0 0.5rem;
+    padding-bottom: 0.35rem;
+    border-bottom: 1px solid var(--rule);
+  }
+  .name b { font: 600 1rem/1.3 var(--font-mono); }
+  .name span { font-size: 0.8125rem; color: var(--muted); }
+  .k {
+    margin: 0.75rem 0 0.3rem;
+    font-size: 0.75rem; font-weight: 600;
+    text-transform: uppercase; letter-spacing: 0.04em;
+    color: var(--muted);
+  }
+  ul, ol { list-style: none; margin: 0; padding: 0; }
+  li { margin: 0; }
+
+  .ports { display: flex; flex-direction: column; gap: 0.25rem; }
+  .ports li { font-size: 0.8125rem; line-height: 1.4; }
+  .ports code {
+    display: inline-block; min-width: 2.25rem;
+    padding: 0 0.35rem;
+    border: 1px solid var(--rule-strong);
+    border-radius: var(--radius);
+    background: none;
+    font-size: 0.8125rem; font-weight: 600; text-align: center;
+  }
+  .ports .enc code { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-high); }
+  .ports span { color: var(--muted); }
+
+  .stack { display: flex; flex-direction: column; gap: 0.2rem; }
+  .stack li {
+    padding: 0.25rem 0.5rem;
+    border: 1px solid var(--rule-strong);
+    border-radius: var(--radius);
+    background: var(--bg-soft);
+    font: 600 0.8125rem/1.4 var(--font-mono);
+    text-align: center;
+  }
+  .stack li.inside { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-high); border-style: dashed; }
+  .stack li.enc { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-high); }
+  .stack small { font: 400 0.75rem var(--font-body); }
+
+  .sees { display: flex; flex-direction: column; gap: 0.2rem; }
+  .sees code {
+    display: block;
+    padding: 0.15rem 0.4rem;
+    border-left: 3px solid var(--rule-strong);
+    background: none;
+    font-size: 0.75rem; line-height: 1.5;
+    overflow-wrap: anywhere;
+    color: var(--muted);
+  }
+  .sees .clear code { border-left-color: var(--ko); background: var(--ko-soft); color: var(--ko); font-weight: 600; }
+
+  figcaption { margin-top: 1rem; font-size: 0.875rem; color: var(--muted); }
+</style>

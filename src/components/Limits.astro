@@ -1,0 +1,111 @@
+---
+// The vsftpd limits at a glance: sessions (total and per IP), transfer rate
+// per profile and idle timeout. Rates are bytes per second, as in vsftpd.conf;
+// the bars are drawn relative to the faster profile.
+interface Props {
+  maxClients?: number;
+  maxPerIp?: number;
+  anonRate?: number;
+  localRate?: number;
+  idle?: number;
+  caption?: string;
+}
+const {
+  maxClients = 20,
+  maxPerIp = 2,
+  anonRate = 512000,
+  localRate = 2048000,
+  idle = 120,
+  caption = "Valors de l'exemple de la guia G3.1. Les velocitats, en bytes per segon.",
+} = Astro.props;
+const top = Math.max(anonRate, localRate);
+const kib = (b: number) => `${Math.round(b / 1024)} KiB/s`;
+const slots = Array.from({ length: maxPerIp }, (_, i) => i + 1);
+---
+
+<figure class="limits">
+  <dl>
+    <div class="row">
+      <dt><code>max_clients={maxClients}</code></dt>
+      <dd><span>Com a molt <b>{maxClients}</b> sessions al servidor, sumant tots els perfils.</span></dd>
+    </div>
+    <div class="row">
+      <dt><code>max_per_ip={maxPerIp}</code></dt>
+      <dd>
+        <span class="slots">
+          {slots.map((n) => <span class="slot">sessió {n}</span>)}
+          <span class="slot over">sessió {maxPerIp + 1}: <code>421</code></span>
+        </span>
+        <span>Des de la mateixa IP, anònims i comptes compten junts.</span>
+      </dd>
+    </div>
+    <div class="row">
+      <dt>Velocitat per sessió</dt>
+      <dd>
+        <span class="bar">
+          <code>anon_max_rate={anonRate}</code>
+          <span class="track"><span class="fill anon" style={`width: ${(anonRate / top) * 100}%`}></span></span>
+          <span class="val">{kib(anonRate)}</span>
+        </span>
+        <span class="bar">
+          <code>local_max_rate={localRate}</code>
+          <span class="track"><span class="fill local" style={`width: ${(localRate / top) * 100}%`}></span></span>
+          <span class="val">{kib(localRate)}</span>
+        </span>
+      </dd>
+    </div>
+    <div class="row">
+      <dt><code>idle_session_timeout={idle}</code></dt>
+      <dd>
+        <span class="timeline">
+          <span class="t0">última ordre</span>
+          <span class="line" aria-hidden="true"></span>
+          <span class="t1">{idle} s: <code>421 Timeout.</code></span>
+        </span>
+      </dd>
+    </div>
+  </dl>
+  {caption && <figcaption>{caption}</figcaption>}
+</figure>
+
+<style>
+  .limits {
+    margin: 1.75rem 0;
+    padding: 1rem;
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+  }
+  dl { margin: 0; display: grid; gap: 1rem; }
+  .row { display: grid; gap: 0.35rem; }
+  .row + .row { padding-top: 1rem; border-top: 1px solid var(--rule); }
+  dt { font-size: 0.875rem; font-weight: 600; }
+  dt code, .bar code, .slot code, .t1 code { background: none; padding: 0; overflow-wrap: anywhere; }
+  dd { margin: 0; font-size: 0.875rem; color: var(--muted); display: grid; gap: 0.5rem; }
+  dd b { color: var(--ink); }
+  .slots { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+  .slot {
+    font: 0.75rem/1.6 var(--font-mono);
+    padding: 0 0.45rem;
+    border: 1px solid var(--ok);
+    border-radius: var(--radius);
+    background: var(--ok-soft);
+    color: var(--ok);
+  }
+  .slot.over { border-color: var(--ko); border-style: dashed; background: var(--ko-soft); color: var(--ko); }
+  .slot.over code { color: var(--ko); }
+  .bar { display: grid; grid-template-columns: 1fr auto; gap: 0.15rem 0.5rem; align-items: center; }
+  .bar code { grid-column: 1 / -1; font-size: 0.75rem; color: var(--ink); }
+  .track { height: 0.6rem; border-radius: var(--radius); background: var(--bg-soft); overflow: hidden; }
+  .fill { display: block; height: 100%; }
+  .fill.anon { background: var(--accent); }
+  .fill.local { background: var(--ok); }
+  .val { font: 0.75rem/1.4 var(--font-mono); }
+  .timeline { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; font-size: 0.8125rem; }
+  .line {
+    flex: 1 1 3rem; min-width: 3rem; height: 0;
+    border-top: 2px dashed var(--rule-strong);
+  }
+  .t1 { color: var(--ko); }
+  .t1 code { color: var(--ko); }
+  figcaption { margin-top: 1rem; font-size: 0.875rem; color: var(--muted); }
+</style>
