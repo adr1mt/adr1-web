@@ -1,0 +1,89 @@
+---
+// A two-party conversation drawn as arrows between two lanes (FTP session,
+// SMTP dialogue…). `dir` is '>' (left to right) or '<'. `kind: 'data'` draws a
+// dashed accent arrow for a separate data connection; `kind: 'warn'` flags a step.
+interface Step {
+  dir: '>' | '<';
+  msg: string;
+  note?: string;
+  kind?: 'data' | 'warn';
+}
+interface Props {
+  left: string;
+  right: string;
+  steps: Step[];
+  caption?: string;
+}
+const { left, right, steps, caption } = Astro.props;
+---
+
+<figure class="seq">
+  <div class="heads" aria-hidden="true">
+    <span>{left}</span>
+    <span>{right}</span>
+  </div>
+  <ol>
+    {steps.map((s) => (
+      <li class:list={[s.dir === '>' ? 'r' : 'l', s.kind]}>
+        <span class="sr">{s.dir === '>' ? `${left} → ${right}: ` : `${right} → ${left}: `}</span>
+        <code class="msg">{s.msg}</code>
+        <span class="arrow" aria-hidden="true"></span>
+        {s.note && <span class="note">{s.note}</span>}
+      </li>
+    ))}
+  </ol>
+  {caption && <figcaption>{caption}</figcaption>}
+</figure>
+
+<style>
+  .seq {
+    position: relative;
+    margin: 1.75rem 0;
+    padding: 0.75rem 1rem 1rem;
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+  }
+  .heads {
+    display: flex; justify-content: space-between;
+    font: 600 0.8125rem/1.4 var(--font-mono);
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid var(--rule);
+  }
+  ol { list-style: none; margin: 0; padding: 0.25rem 0 0; }
+  li {
+    display: flex; flex-direction: column;
+    margin: 0;
+    padding: 0.5rem 0 0.25rem;
+    border-left: 2px solid var(--rule-strong);
+    border-right: 2px solid var(--rule-strong);
+    --c: var(--muted);
+  }
+  li.data { --c: var(--accent); }
+  li.warn { --c: var(--ko); }
+  .msg {
+    align-self: center; max-width: calc(100% - 1rem);
+    font-size: 0.8125rem; background: none; padding: 0; overflow-wrap: anywhere; text-align: center;
+    color: var(--ink);
+  }
+  .data .msg { color: var(--accent-high); }
+  .warn .msg { color: var(--ko); }
+  .arrow { position: relative; height: 0.75rem; margin: 0 0.25rem; }
+  .arrow::before {
+    content: ''; position: absolute; top: 50%; left: 0; right: 0;
+    border-top: 2px solid var(--c);
+  }
+  .data .arrow::before { border-top-style: dashed; }
+  .arrow::after {
+    content: ''; position: absolute; top: 50%; transform: translateY(-50%);
+    border: 0.35rem solid transparent;
+  }
+  .r .arrow::after { right: -0.25rem; border-left: 0.55rem solid var(--c); }
+  .l .arrow::after { left: -0.25rem; border-right: 0.55rem solid var(--c); }
+  .note { align-self: center; padding: 0 0.5rem; font-size: 0.75rem; color: var(--muted); text-align: center; }
+  .warn .note { color: var(--ko); }
+  .sr {
+    position: absolute; width: 1px; height: 1px; overflow: hidden;
+    clip: rect(0 0 0 0); white-space: nowrap;
+  }
+  figcaption { margin-top: 0.75rem; font-size: 0.875rem; color: var(--muted); }
+</style>

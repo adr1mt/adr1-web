@@ -1,0 +1,410 @@
+---
+ref: G3.1
+title: "Guia: vsftpd"
+description: "Usuaris locals enjaulats, accés anònim, límits i FTPS."
+---
+
+import Callout from "../../../components/Callout.astro";
+import Chroot from "../../../components/Chroot.astro";
+
+## Què hi ha en aquesta guia
+
+Documentació oficial: [security.appspot.com/vsftpd.html](https://security.appspot.com/vsftpd.html)
+
+- Punt de partida: Ubuntu Server amb IP fixa a la targeta interna.
+- Tot es configura en un sol fitxer: `/etc/vsftpd.conf`.
+
+## Un paquet, un servei, un fitxer
+
+**vsftpd** (_Very Secure FTP Daemon_) és el servidor FTP estàndard a Debian i Ubuntu des de fa vint anys, i el que fan servir servidors públics grans. Tota la configuració viu en un únic fitxer.
+
+| On | Què hi ha |
+|---|---|
+| `/etc/vsftpd.conf` | Tota la configuració, una directiva per línia |
+| `/etc/ftpusers` | Comptes que tenen l'FTP prohibit |
+| `/etc/vsftpd.userlist` | La llista que crearàs tu |
+| `/var/log/vsftpd.log` | Registre de connexions i transferències |
+
+El format és estricte: `directiva=valor`, sense espais al voltant de l'igual. Un espai de més i el servei no arrenca.
+
+## Les directives que has de decidir
+
+De sèrie, vsftpd deixa entrar els usuaris del sistema però **no** els deixa escriure ni els tanca enlloc. Aquestes són les que has de tocar:
+
+| Directiva | Què decideix |
+|---|---|
+| `local_enable` | Si els usuaris del sistema poden entrar |
+| `write_enable` | Si poden pujar, esborrar o crear carpetes |
+| `local_umask` | Amb quins permisos arriben els fitxers pujats |
+| `chroot_local_user` | Si queden tancats al seu directori |
+| `userlist_enable` | Si es consulta una llista d'usuaris |
+
+`local_umask=022` deixa els fitxers llegibles per tothom; `077`, el valor de sèrie, només per al propietari.
+
+### Només per la targeta interna
+
+De sèrie, vsftpd escolta per **totes** les targetes, també per `puigcastellar1`. Com el Kea i el BIND del RA2, el vols només a la xarxa interna. Per lligar-lo a una adreça has de passar-lo a IPv4:
+
+| Directiva | Valor de sèrie | El que hi poses |
+|---|---|---|
+| `listen` | `NO` | `YES` |
+| `listen_ipv6` | `YES` | `NO` |
+| `listen_address` | (cap) | La IP de `personal1`, `192.168.1.8` |
+
+Ho comproves amb `sudo ss -lntp | grep :21`: ha de sortir `192.168.1.8:21`, no `*:21`.
+
+## Configuració per a usuaris locals enjaulats
+
+Aquestes són les línies que canvies o afegeixes a `/etc/vsftpd.conf`:
+
+```text title="Fitxer · vsftpd.conf"
+# On escolta: només personal1
+listen=YES
+listen_ipv6=NO
+listen_address=192.168.1.8
+
+# Qui entra
+anonymous_enable=NO
+local_enable=YES
+
+# Què pot fer
+write_enable=YES
+local_umask=022
+
+# On queda tancat
+chroot_local_user=YES
+local_root=/home/$USER
+user_sub_token=$USER
+
+# Llista blanca: només aquests usuaris
+userlist_enable=YES
+userlist_file=/etc/vsftpd.userlist
+userlist_deny=NO
+```
+
+Amb `user_sub_token`, el `$USER` de `local_root` se substitueix pel nom de qui entra: cadascú aterra al seu directori personal i no en pot sortir.
+
+Fixa't que `local_root` apunta a `/home/$USER` i **no** a `/home/$USER/fitxers`. El que hi posis serà l'arrel de la gàbia, i una arrel on l'usuari pugui escriure fa que vsftpd es negui a servir-lo. Ho tens al bloc següent.
+
+## L'arrel del chroot no pot ser escrivible
+
+L'arrel de la gàbia és el directori que digui `local_root`. Si l'usuari hi pot escriure, vsftpd no el deixa entrar i li respon `500 OOPS: vsftpd: refusing to run with writable root inside chroot()`. No és un error teu: és una protecció.
+
+Tens dues sortides, i no valen el mateix:
+
+- **La bona:** l'arrel del chroot és de `root` i no s'hi pot escriure; a dins hi ha una carpeta `fitxers` que sí que és de l'usuari, i és on farà els `put`.
+- **La ràpida:** afegir `allow_writeable_chroot=YES`. Funciona, però renuncies a la protecció.
+
+La bona sortida, dibuixada:
+
+<Chroot />
+
+## Muntar el servidor amb usuaris enjaulats
+
+1. **Instal·la i desa una còpia** del fitxer original:
+
+   ```bash title="Terminal"
+   sudo apt install -y vsftpd
+   sudo cp /etc/vsftpd.conf /etc/vsftpd.conf.original
+   ```
+
+2. **Crea el grup i l'usuari.** El compte necessita una _shell_ vàlida, o no podrà autenticar-se:
+
+   ```bash title="Terminal"
+   sudo groupadd ftpusers
+   sudo useradd -m -g ftpusers -s /bin/bash alumne1
+   sudo passwd alumne1
+   ```
+
+3. **Prepara el directori**: arrel de `root`, i a dins la carpeta on sí que podrà escriure:
+
+   ```bash title="Terminal"
+   sudo chown root:root /home/alumne1
+   sudo chmod 755 /home/alumne1
+   sudo mkdir /home/alumne1/fitxers
+   sudo chown alumne1:ftpusers /home/alumne1/fitxers
+   ```
+
+4. **Escriu la configuració** amb l'exemple d'aquesta pàgina:
+
+   ```bash title="Terminal"
+   sudo nano /etc/vsftpd.conf
+   ```
+
+5. **Crea la llista blanca**, un nom d'usuari per línia:
+
+   ```bash title="Terminal"
+   echo "alumne1" | sudo tee /etc/vsftpd.userlist
+   ```
+
+6. **Reinicia i comprova** que ha arrencat:
+
+   ```bash title="Terminal"
+   sudo systemctl restart vsftpd
+   systemctl status vsftpd
+   ```
+
+7. **Prova-ho des del client**, i mira que el `cd ..` no el tregui d'on és:
+
+   ```bash title="Terminal"
+   ftp 192.168.1.8
+   ```
+
+   Un cop dins, `pwd` ha de dir `/` i `cd ..` l'ha de deixar al mateix lloc. El `put` a l'arrel fallarà: has d'entrar primer a `cd fitxers`, que és l'única carpeta on l'usuari escriu.
+
+<Callout kind="nota">
+
+**Ubuntu 26.04** Si vols que l'usuari no pugui obrir sessió a la màquina, li pots posar `-s /usr/sbin/nologin`, però aleshores has d'afegir aquesta línia a `/etc/shells`: vsftpd comprova la _shell_ a través de PAM. Si te'n descuides, el client només veu `530 Login incorrect`, i qui t'ho explica és el registre: `pam_shells(vsftpd:auth): User has an invalid shell`.
+
+</Callout>
+
+## Les directives de l'accés anònim
+
+| Directiva | Què decideix |
+|---|---|
+| `anonymous_enable` | Si s'accepta l'accés sense compte |
+| `anon_root` | Quin directori veu l'anònim |
+| `no_anon_password` | Si ni tan sols demana contrasenya |
+| `anon_upload_enable` | Si pot pujar fitxers |
+| `anon_mkdir_write_enable` | Si pot crear carpetes |
+| `anon_world_readable_only` | Si només es baixa el que és llegible per tothom |
+
+Les tres primeres són per a un repositori normal de només lectura. Les dues següents obren la porta a pujades anònimes, i gairebé mai les vols.
+
+## Repositori públic de només lectura, amb límits
+
+```text title="Fitxer · vsftpd.conf"
+# Anònim, només baixar
+anonymous_enable=YES
+anon_root=/srv/ftp
+no_anon_password=YES
+anon_upload_enable=NO
+anon_mkdir_write_enable=NO
+
+# Els usuaris amb compte segueixen igual
+local_enable=YES
+write_enable=YES
+
+# Límits: l'anònim va més just que l'usuari
+max_clients=20
+max_per_ip=2
+anon_max_rate=512000
+local_max_rate=2048000
+idle_session_timeout=120
+```
+
+Llegit en veu alta: qualsevol pot baixar el que hi ha a `/srv/ftp` a mig mega per segon, com a molt dues sessions per adreça, i si es despista dos minuts, fora.
+
+`max_per_ip` limita les connexions d'una IP abans de saber quin usuari entrarà. És un límit global de la instància, compartit per sessions anònimes i autenticades; `user_config_dir` no el converteix en un límit per perfil. A l'A3.2 el límit és de dues sessions per IP, en total.
+
+## Publicar un repositori anònim
+
+1. **Comprova el directori públic.** Ha de ser de `root` i no escrivible. Si no, el servei arrenca igualment, però cap anònim hi podrà entrar:
+
+   ```bash title="Terminal"
+   ls -ld /srv/ftp
+   sudo chown root:root /srv/ftp
+   sudo chmod 755 /srv/ftp
+   ```
+
+2. **Posa-hi contingut** llegible per tothom:
+
+   ```bash title="Terminal"
+   sudo mkdir /srv/ftp/public
+   echo "manual" | sudo tee /srv/ftp/public/llegeix-me.txt
+   sudo chmod -R a+r /srv/ftp/public
+   ```
+
+3. **Activa l'anònim i els límits** a `/etc/vsftpd.conf`, amb l'exemple d'aquesta pàgina com a model:
+
+   ```bash title="Terminal"
+   sudo nano /etc/vsftpd.conf
+   ```
+
+   Si mantens la llista blanca del pas anterior, autoritza també els dos noms d'accés anònim. Sense això, `userlist_deny=NO` els rebutja abans de demanar la contrasenya:
+
+   ```bash title="Terminal"
+   printf '%s\n' anonymous ftp | sudo tee -a /etc/vsftpd.userlist
+   sudo systemctl restart vsftpd
+   ```
+
+4. **Prova-ho des del client** amb l'usuari `anonymous`:
+
+   ```bash title="Terminal"
+   ftp 192.168.1.8
+   # Name: anonymous
+   ```
+
+   Amb `no_anon_password=YES` ni tan sols et demana la contrasenya: entres directe amb `230 Login successful`. Has de poder fer `ls` i `get`, i `put` ha de fallar amb `550 Permission denied`.
+
+5. **Comprova el límit per adreça**: obre tres sessions alhora des de la mateixa màquina, sense tancar-ne cap. La tercera ha de dir:
+
+   ```text title="Sortida esperada"
+   421 There are too many connections from your internet address.
+   ```
+
+   Compten les sessions obertes, encara que estiguin aturades: fins que no les tanquis o passin els segons d'`idle_session_timeout`, ocupen lloc.
+
+6. **Comprova el límit de velocitat** amb un fitxer prou gran:
+
+   ```bash title="Terminal"
+   sudo dd if=/dev/zero of=/srv/ftp/public/gran.bin bs=1M count=100
+   sudo chmod a+r /srv/ftp/public/gran.bin
+   ```
+
+   Baixa'l i mira la velocitat que reporta el client: el valor `anon_max_rate=512000` limita a 512000 bytes/s (500 KiB/s). La mesura pot quedar per sota del límit, encara que servidor i client siguin la mateixa màquina.
+
+<Callout kind="nota">
+
+**Ubuntu 26.04** El paquet crea l'usuari de sistema `ftp` i el directori `/srv/ftp`, que ve de `root:ftp` amb permisos `755`. Si el canvies amb `anon_root`, el nou directori ha de complir la mateixa regla: de `root` i no escrivible.
+
+</Callout>
+
+## Les directives de FTPS
+
+FTPS, a `/etc/vsftpd.conf`, amb el certificat que ja porta el sistema:
+
+```text title="Fitxer · vsftpd.conf"
+ssl_enable=YES
+force_local_logins_ssl=YES
+force_local_data_ssl=YES
+ssl_tlsv1=NO
+ssl_tlsv11=NO
+ssl_tlsv12=YES
+allow_anon_ssl=NO
+rsa_cert_file=/etc/ssl/certs/ssl-cert-snakeoil.pem
+rsa_private_key_file=/etc/ssl/private/ssl-cert-snakeoil.key
+```
+
+Compte amb els noms: són `ssl_tlsv11` i `ssl_tlsv12`, sense el guió baix del final. El manual els escriu `ssl_tlsv1_1` i `ssl_tlsv1_2`, i molts tutorials també, però vsftpd no els reconeix i es nega a arrencar.
+
+## Xifrar les sessions amb FTPS
+
+Amb el servidor d'usuaris locals ja muntat:
+
+1. **Activa el TLS** a `/etc/vsftpd.conf` amb l'exemple d'aquesta pàgina, i reinicia:
+
+   ```bash title="Terminal"
+   sudo systemctl restart vsftpd
+   ```
+
+2. **Comprova que ara el clar no passa.** El client `ftp` no fa TLS: ha de fallar. Fes servir `lftp`, que sí que en fa:
+
+   ```bash title="Terminal"
+   sudo apt install -y lftp
+   lftp -u alumne1 -e "set ssl:verify-certificate no" \
+        localhost
+   ```
+
+   El client `ftp` ha de rebre `530 Non-anonymous sessions must use encryption`. Repeteix la captura de T3.3 amb `lftp`: la salutació del servidor i `AUTH TLS` encara són llegibles abans del xifratge, però `USER` i `PASS` ja no ho són.
+
+<Callout kind="nota">
+
+**Ubuntu 26.04** El certificat _snakeoil_ que fa servir l'exemple ve amb el paquet `ssl-cert`, ja instal·lat, i és autosignat: els clients es queixaran fins que l'acceptis a mà, i per això `lftp` hi va amb `set ssl:verify-certificate no`. En producció s'hi posa un certificat de veritat.
+
+</Callout>
+
+## Comprovar-ho des del client
+
+1. **El servei ha arrencat de debò.** Amb una directiva desconeguda, vsftpd surt sense dir res: no n'hi ha prou de no veure errors.
+
+   ```bash title="Terminal"
+   systemctl status vsftpd
+   ```
+
+   Ha de dir `active (running)`.
+
+2. **L'usuari entra i es queda a casa seva.** Abans d'activar TLS, des d'una altra màquina:
+
+   ```bash title="Terminal"
+   ftp 192.168.1.8
+   ```
+
+   Ha de respondre `230 Login successful`, i `pwd` ha de dir `/`: és la gàbia, no l'arrel del servidor. Amb TLS obligatori, fes aquesta comprovació amb `lftp`, com al bloc anterior, substituint `localhost` per l'adreça del servidor.
+
+3. **Mira qui es connecta** mentre proves, des del servidor:
+
+   ```bash title="Terminal"
+   tail -f /var/log/vsftpd.log
+   ```
+
+## Bones pràctiques
+
+<Callout kind="bones pràctiques">
+
+- **Còpia del fitxer original** abans de la primera edició.
+- **L'arrel del chroot, mai escrivible**: el servei es nega a arrencar.
+- **Llista blanca d'usuaris**, no llista negra.
+- **L'anònim, només de lectura**, i amb límits de velocitat i connexions.
+- **Res en clar**: o FTPS, o SFTP.
+
+</Callout>
+
+## Problemes
+
+### `500 OOPS: refusing to run with writable root inside chroot()`
+
+**Causa** El directori on aterra l'usuari és seu i hi pot escriure.
+
+**Solució** Fes que l'arrel sigui de `root` i sense permís d'escriptura, amb una subcarpeta seva a dins.
+
+### `530 Login incorrect` amb la contrasenya bona
+
+**Causa** L'usuari no és a `/etc/vsftpd.userlist`, o té una _shell_ que no és a `/etc/shells`.
+
+**Solució** Revisa la llista i la _shell_ del compte amb `getent passwd alumne1`.
+
+### `550 Permission denied` en pujar
+
+**Causa** Falta `write_enable=YES`, o la carpeta de destinació no és de l'usuari.
+
+**Solució** Comprova la directiva i després `ls -ld` de la carpeta.
+
+### El servei no arrenca després d'editar
+
+**Causa** Un espai al voltant de l'`=`, o una directiva mal escrita.
+
+**Solució** vsftpd plega sense dir res: al registre només hi veuràs `status=2/INVALIDARGUMENT`. Comenta les línies que has tocat, arrenca, i torna-les a posar d'una en una fins que caigui.
+
+### `OOPS: vsftpd: refusing to run with writable root inside chroot()` en entrar com a anònim
+
+**Causa** `/srv/ftp` és escrivible pel grup o per l'usuari `ftp`. El servei arrenca, però la sessió cau just després del `230`.
+
+**Solució** `chown root:root` i `chmod 755` sobre l'arrel; el que hagi de ser escrivible, en una carpeta de dins.
+
+### L'anònim entra però no veu res
+
+**Causa** Els fitxers no són llegibles per tothom i `anon_world_readable_only` està actiu.
+
+**Solució** `chmod -R a+r` sobre el contingut públic.
+
+### `553 Could not create file`
+
+**Causa** Intent de pujada anònima sense `anon_upload_enable`, o sense una carpeta escrivible.
+
+**Solució** Si és intencionat, deixa-ho així: és el comportament correcte.
+
+### El límit de velocitat no es nota
+
+**Causa** El fitxer és massa petit, o s'està aplicant l'altre límit.
+
+**Solució** Prova amb un fitxer de 100 MB i comprova si connectes com a anònim o com a usuari.
+
+## Resum
+
+| Comanda | Per a què serveix |
+|---|---|
+| `systemctl restart vsftpd` | Aplicar els canvis |
+| `journalctl -u vsftpd -n 20` | Veure per què no arrenca |
+| `getent passwd alumne1` | Comprovar directori i _shell_ |
+| `ls -ld /home/alumne1` | Comprovar propietari i permisos |
+| `tail -f /var/log/vsftpd.log` | Seguir les connexions en directe |
+| `ls -ld /srv/ftp` | Comprovar propietari i permisos de l'arrel |
+| `chmod -R a+r` | Fer públic el contingut |
+| `setquota` · `repquota` | Assignar i revisar quotes de disc |
+| `dd if=/dev/zero` | Fabricar un fitxer gran per provar velocitats |
+| `tcpdump -i lo -A port 21` | Veure què viatja en clar |
+| `sshd -t` | Validar el `sshd_config` |
+| `sftp usuari@servidor` | Provar l'SFTP |
+| `lftp -u usuari servidor` | Client amb suport d'FTPS |
+| `journalctl -u ssh -n 20` | Saber per què es talla la sessió |

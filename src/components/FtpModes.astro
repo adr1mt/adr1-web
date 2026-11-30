@@ -1,0 +1,111 @@
+---
+// Active vs passive FTP: who opens the data connection, and why the active one
+// dies at the client's NAT router. CSS-only toggle (radio + :has), no script.
+const id = `fm-${Math.random().toString(36).slice(2, 8)}`;
+---
+
+<figure class="fm">
+  <div class="tabs" role="radiogroup" aria-label="Mode de l'FTP">
+    <input type="radio" name={id} id={`${id}-p`} value="passiu" checked />
+    <label for={`${id}-p`}>Passiu · PASV</label>
+    <input type="radio" name={id} id={`${id}-a`} value="actiu" />
+    <label for={`${id}-a`}>Actiu · PORT</label>
+  </div>
+
+  <div class="stage">
+    <div class="nodes">
+      <div class="node"><b>Client</b><small>a casa, IP privada</small></div>
+      <div class="node nat"><b>Router</b><small>NAT</small></div>
+      <div class="node"><b>Servidor</b><small>vsftpd</small></div>
+    </div>
+
+    <div class="conn ctl">
+      <p class="lbl">Control · client → servidor:<b>21</b></p>
+      <div class="line right"></div>
+      <p class="why">Obre el client. El router la deixa passar. Dura tota la sessió.</p>
+    </div>
+
+    <div class="conn data only-p">
+      <p class="lbl">Dades · client → servidor:<b>34277</b></p>
+      <div class="line right"></div>
+      <p class="why">Obre el client, cap al port que li ha dit el servidor. Funciona.</p>
+    </div>
+
+    <div class="conn data ko only-a">
+      <p class="lbl">Dades · servidor:<b>20</b> → client</p>
+      <div class="line left blocked"><span class="x" aria-hidden="true">✕</span></div>
+      <p class="why">Truca el servidor. El router no sap a quin ordinador de casa passar-la i la llença.</p>
+    </div>
+  </div>
+
+  <figcaption>
+    El canal de control funciona en tots dos modes. El que canvia és <strong>qui obre el canal de
+    dades</strong>.
+  </figcaption>
+</figure>
+
+<style>
+  .fm {
+    margin: 1.75rem 0;
+    padding: 1rem;
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+  }
+  .tabs { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 1rem; }
+  .tabs input { position: absolute; opacity: 0; pointer-events: none; }
+  .tabs label {
+    padding: 0.35rem 0.75rem;
+    border: 1px solid var(--rule-strong);
+    border-radius: var(--radius);
+    font-size: 0.875rem;
+    cursor: pointer;
+  }
+  .tabs input:checked + label { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-high); }
+  .tabs input:focus-visible + label { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+  .nodes { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0.5rem; margin-bottom: 0.75rem; }
+  .node {
+    display: flex; flex-direction: column; align-items: center; text-align: center;
+    padding: 0.5rem 0.25rem;
+    border: 1px solid var(--rule-strong);
+    border-radius: var(--radius);
+    background: var(--bg-soft);
+  }
+  .node b { font: 600 0.875rem/1.3 var(--font-mono); }
+  .node small { font-size: 0.75rem; color: var(--muted); }
+  .nat { border-style: dashed; }
+
+  .conn { margin: 0.75rem 0 0; }
+  .lbl { margin: 0 0 0.25rem; font: 0.8125rem/1.4 var(--font-mono); }
+  .why { margin: 0.25rem 0 0; font-size: 0.8125rem; color: var(--muted); }
+  .ctl { --c: var(--muted); }
+  .data { --c: var(--accent); }
+  .ko { --c: var(--ko); }
+
+  /* An arrow drawn across the three columns. */
+  .line { position: relative; height: 0.75rem; }
+  .line::before {
+    content: ''; position: absolute; top: 50%; left: 1rem; right: 1rem;
+    border-top: 2px solid var(--c);
+  }
+  .data .line::before { border-top-style: dashed; }
+  .line::after {
+    content: ''; position: absolute; top: 50%; transform: translateY(-50%);
+    border: 0.4rem solid transparent;
+  }
+  .right::after { right: 0.25rem; border-left: 0.6rem solid var(--c); }
+  .left::after { left: 0.25rem; border-right: 0.6rem solid var(--c); }
+  /* Blocked: the line stops at the router, in the middle column. */
+  .blocked::before { left: 50%; }
+  .blocked::after { display: none; }
+  .x {
+    position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    padding: 0 0.25rem; background: var(--bg); color: var(--ko); font-weight: 700; line-height: 1;
+  }
+
+  .only-a { display: none; }
+  .fm:has(input[value='actiu']:checked) .only-a { display: block; }
+  .fm:has(input[value='actiu']:checked) .only-p { display: none; }
+
+  figcaption { margin-top: 1rem; font-size: 0.875rem; color: var(--muted); }
+</style>

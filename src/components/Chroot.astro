@@ -1,0 +1,73 @@
+---
+// The vsftpd jail: the real disk next to what the jailed user sees. The jail
+// root belongs to root and is not writable; the user writes in a folder inside.
+interface Props {
+  user?: string;
+  other?: string;
+  folder?: string;
+}
+const { user = 'alumne1', other = 'alumne2', folder = 'fitxers' } = Astro.props;
+---
+
+<figure class="chroot">
+  <div class="panes">
+    <section>
+      <h4>Al disc del servidor</h4>
+      <ul class="tree">
+        <li class="out"><code>/</code>
+          <ul>
+            <li class="out"><code>etc/</code></li>
+            <li class="out"><code>home/</code>
+              <ul>
+                <li class="out"><code>{other}/</code></li>
+                <li class="jail"><code>{user}/</code> <span class="own root">root:root · 755</span>
+                  <ul>
+                    <li class="mine"><code>{folder}/</code> <span class="own user">{user} · 755</span></li>
+                  </ul>
+                </li>
+              </ul>
+            </li>
+          </ul>
+        </li>
+      </ul>
+    </section>
+    <section>
+      <h4>El que veu <code>{user}</code> per FTP</h4>
+      <ul class="tree">
+        <li class="jail"><code>/</code> <span class="note">no hi pot escriure</span>
+          <ul>
+            <li class="mine"><code>{folder}/</code> <span class="note">aquí fa els <code>put</code></span></li>
+          </ul>
+        </li>
+      </ul>
+      <p class="hint"><code>pwd</code> diu <code>/</code>, i <code>cd ..</code> el deixa al mateix lloc.</p>
+    </section>
+  </div>
+  <figcaption>
+    Gris: fora de la gàbia, no existeix per a ell. Blau: l'arrel de la gàbia, de <code>root</code>. Verd: l'única carpeta seva.
+  </figcaption>
+</figure>
+
+<style>
+  .chroot {
+    margin: 1.75rem 0;
+    padding: 1rem;
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+  }
+  .panes { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 1.25rem; }
+  h4 { margin: 0 0 0.5rem; font-size: 0.875rem; font-weight: 600; }
+  .tree, .tree ul { list-style: none; margin: 0; padding: 0; }
+  .tree ul { margin-left: 0.6rem; padding-left: 0.9rem; border-left: 1px solid var(--rule-strong); }
+  .tree li { margin: 0.3rem 0; font-size: 0.875rem; }
+  .tree code { background: none; padding: 0; font-weight: 600; }
+  .out > code { color: var(--muted); font-weight: 400; }
+  .jail > code { color: var(--accent-high); }
+  .mine > code { color: var(--ok); }
+  .own, .note { font-size: 0.75rem; color: var(--muted); }
+  .own { font-family: var(--font-mono); padding: 0 0.3rem; border-radius: var(--radius); }
+  .own.root { background: var(--accent-soft); }
+  .own.user { background: var(--ok-soft); }
+  .hint { margin: 0.75rem 0 0; font-size: 0.8125rem; color: var(--muted); }
+  figcaption { margin-top: 1rem; font-size: 0.875rem; color: var(--muted); }
+</style>

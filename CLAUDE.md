@@ -1,7 +1,7 @@
 # M7 Serveis de xarxa · piloto Astro
 
-Nueva versión de la web del módulo 0227 (CFGM SMX): **RA1 (DHCP)**, **RA2 (DNS)**,
-un **blog** de recomendaciones y la infraestructura común. RA3–RA8 no tienen
+Nueva versión de la web del módulo 0227 (CFGM SMX): **RA1 (DHCP)**, **RA2 (DNS)**, **RA3 (FTP, en curso)**,
+un **blog** de recomendaciones y la infraestructura común. RA4–RA8 no tienen
 web pública (el repositorio `m7-serveis-en-xarxa-web` se borró el 19/10/2026)
 y no se enlazan desde ninguna página (el texto puede nombrarlos, sin enlace); se
 migran uno a uno cuando el usuario lo pida. El orden de las actividades del RA1
@@ -35,6 +35,9 @@ Herramientas (`/herramientas/`, utilidades en el navegador; de momento IPCalc).
   `imageAlt` opcionales (imagen en `src/content/blog/img/`). La URL es `/blog/<nombre del fichero>/`.
 - Componentes MDX de los RA: `Callout` (recordatori, bones pràctiques, nota), `Flow`
   (secuencias como DORA), `Quiz` + `Question` (autoevaluación, solo en teoría).
+  Diagramas (HTML + CSS, sin JS, legibles a 320 px): `Sequence` (diálogo cliente-servidor con
+  flechas), `Topologia` (cadena de máquinas, con servicios previos y nuevos), `FtpModes`
+  (actiu/passiu con pestañas CSS) y `Chroot` (disco real frente a lo que ve el usuario).
   Los bloques de código llevan título: ```` ```bash title="Terminal" ````.
   La salida de terminal con colores (`ip -c a`, `systemctl status`) va en ```` ```ansi ````
   con los códigos de escape reales (carácter ESC): `1;36` cian, `1;33` amarillo, `1;35` magenta,

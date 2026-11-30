@@ -1,0 +1,191 @@
+---
+ref: T3.1
+title: "Transferència de fitxers i FTP"
+description: "Per què FTP fa servir dues connexions, i què canvia entre el mode actiu i el passiu."
+---
+
+import Callout from "../../../components/Callout.astro";
+import FtpModes from "../../../components/FtpModes.astro";
+import Sequence from "../../../components/Sequence.astro";
+import Question from "../../../components/Question.astro";
+import Quiz from "../../../components/Quiz.astro";
+
+## Què sabràs fer en acabar
+
+- Explicar per a què serveix un servei de transferència de fitxers i quan se'n fa servir un altre.
+- Distingir el **canal de control** del **canal de dades**.
+- Diferenciar el **mode actiu** del **mode passiu** i saber quin funciona darrere d'un NAT.
+- Llegir els codis numèrics que respon un servidor FTP.
+- Fer una sessió completa amb un client de línia d'ordres.
+
+## Un servei per moure fitxers, no per compartir-los
+
+Un servei de transferència de fitxers serveix perquè una màquina **pugi** o **baixi** fitxers d'un servidor, amb un compte i uns permisos. No és el mateix que una carpeta compartida: aquí el fitxer viatja sencer i es queda a les dues bandes.
+
+Encara avui és la manera habitual de fer tres feines:
+
+- Publicar fitxers perquè qualsevol se'ls baixi, sense donar-los cap compte.
+- Recollir feina de gent de fora, cadascú al seu directori.
+- Deixar còpies de seguretat en una màquina que no és la que les genera.
+
+## Dos canals: control i dades
+
+**FTP** (_File Transfer Protocol_) és de 1971 i té una particularitat que cap protocol modern repeteix: fa servir **dues connexions TCP** alhora.
+
+| Canal | Port | Què hi passa |
+|---|---|---|
+| Control | 21 | Ordres i respostes. Dura tota la sessió |
+| Dades | variable | El contingut dels fitxers i els llistats. S'obre i es tanca a cada transferència |
+
+Aquesta separació és la font de gairebé tots els problemes d'FTP: el tallafocs veu passar la connexió del port 21 i la deixa, però la de dades va per un port que ningú no ha previst.
+
+## Mode actiu i mode passiu
+
+La pregunta que resolen aquests dos modes és sempre la mateixa: **qui obre la connexió de dades**, el client o el servidor.
+
+|  | Actiu (`PORT`) | Passiu (`PASV`) |
+|---|---|---|
+| Qui connecta | El servidor cap al client | El client cap al servidor |
+| Port de dades | Del servidor surt el 20 | Un port alt del servidor |
+| Client rere NAT | Falla | Funciona |
+| Ús actual | Testimonial | El de sempre |
+
+En actiu el servidor truca a la porta del client, i el router del client no sap a qui l'ha de passar. Per això tots els clients d'avui arrenquen en **passiu**. Canvia de mode i mira quina fletxa es trenca:
+
+<FtpModes />
+
+## Una sessió vista per dins
+
+El client tradueix el que escrius a ordres del protocol. Aquestes són les que envia per baixar un fitxer, amb la resposta del servidor al davant. Les fletxes discontínues són el canal de dades:
+
+<Sequence
+  left="Client"
+  right="Servidor"
+  steps={[
+    { dir: "<", msg: "220 (vsFTPd 3.0.5)", note: "el servidor es presenta pel port 21" },
+    { dir: ">", msg: "USER alumne" },
+    { dir: "<", msg: "331 Please specify the password." },
+    { dir: ">", msg: "PASS ······", note: "la contrasenya viatja en clar", kind: "warn" },
+    { dir: "<", msg: "230 Login successful." },
+    { dir: ">", msg: "EPSV", note: "vull el mode passiu" },
+    { dir: "<", msg: "229 Entering Extended Passive Mode (|||34277|)" },
+    { dir: ">", msg: "connexió nova al port 34277", note: "obre el canal de dades", kind: "data" },
+    { dir: ">", msg: "RETR informe.pdf", note: "pel canal de control" },
+    { dir: "<", msg: "150 Opening BINARY mode data connection" },
+    { dir: "<", msg: "informe.pdf", note: "el fitxer viatja pel canal de dades, que després es tanca", kind: "data" },
+    { dir: "<", msg: "226 Transfer complete.", note: "el canal de control continua obert" },
+  ]}
+/>
+
+El número entre barres del `229` és el port on has d'anar a buscar les dades: el `34277`. L'adreça no cal, perquè ja és la del servidor amb qui parles.
+
+El client d'avui demana `EPSV`, la versió que també val per a IPv6. Si en trobes un de vell, demanarà `PASV` i el servidor li respondrà amb sis números, `227 Entering Passive Mode (192,168,1,8,201,44)`: els quatre primers són la IP i els dos últims el port, `201×256 + 44 = 51500`.
+
+## Els codis numèrics es llegeixen per la primera xifra
+
+No cal memoritzar-los. La primera xifra ja diu de què va la resposta, i això et serveix per a qualsevol servidor FTP del món.
+
+| Comença per | Vol dir | Exemple |
+|---|---|---|
+| 2 | Fet correctament | `230 Login successful` |
+| 3 | Falta un pas més | `331 Specify the password` |
+| 4 | Error temporal, torna-ho a provar | `421 Timeout` |
+| 5 | Error definitiu | `530 Login incorrect` |
+
+## Mode text i mode binari
+
+FTP pot transferir de dues maneres. En **mode text** (_ASCII_) converteix el final de línia al del sistema de destinació; en **mode binari** copia byte a byte sense tocar res.
+
+Existeix perquè Windows acaba les línies amb `CR LF` i Linux només amb `LF`. Passar una imatge o un PDF en mode text el **corromp**: el fitxer arriba amb bytes canviats i no s'obre.
+
+Avui tots els clients arrenquen en binari i no s'hi toca. Ho has de conèixer perquè encara apareix a la documentació i als exàmens, i perquè explica avaries antigues molt cèlebres.
+
+## La contrasenya viatja escrita
+
+FTP és anterior al xifratge. L'ordre `PASS` envia la contrasenya tal com és, en text pla, i el mateix passa amb el contingut dels fitxers.
+
+Qualsevol que comparteixi xarxa amb el client —una wifi d'hotel, un cable a l'aula— pot llegir l'usuari i la contrasenya amb un capturador de trànsit i sense cap coneixement especial. A la T3.3 ho veuràs tu mateix amb `tcpdump`.
+
+Per això FTP en clar ja no es desplega mai cap a Internet. Sobreviu en xarxes internes i tancades, i quan cal exposar-lo es fa amb **FTPS** o es canvia per **SFTP**.
+
+## Observar una sessió FTP
+
+Prepara el servei i el client amb la guia [G3.1](../../guies/g3-1-vsftpd/). Observa les respostes de control, la connexió de dades i la diferència entre baixar i pujar un fitxer. La instal·lació i configuració es documenten a la guia.
+
+## Bones pràctiques
+
+<Callout kind="bones pràctiques">
+
+- **Passiu per defecte**: és l'únic que funciona des de darrere d'un router.
+- **Rang de ports de dades acotat** amb `pasv_min_port` i `pasv_max_port`, perquè el tallafocs el pugui obrir.
+- **Mai FTP en clar cap a Internet**: dins de la xarxa interna i prou.
+- **Llegeix el codi de resposta** abans de tocar res: ja et diu de qui és el problema.
+- **Un servei per a una feina**: si només vols publicar fitxers per baixar, un servidor web ho fa millor.
+
+</Callout>
+
+## Problemes
+
+### Connecta i autentica, però `ls` es queda penjat
+
+**Causa** El canal de control va bé i el de dades no: estàs en mode actiu darrere d'un NAT o d'un tallafocs.
+
+**Solució** Posa el client en passiu amb l'ordre `passive`.
+
+### `530 Login incorrect` amb la contrasenya bona
+
+**Causa** L'usuari té prohibit l'accés: `root` i els comptes de sistema són a `/etc/ftpusers`.
+
+**Solució** Fes servir un usuari normal. No treguis `root` d'aquesta llista.
+
+### El fitxer baixat no s'obre
+
+**Causa** S'ha transferit en mode text i s'han canviat els finals de línia.
+
+**Solució** Escriu `binary` dins de la sessió i torna a baixar-lo.
+
+### `ftp: command not found`
+
+**Causa** Ubuntu Server no porta cap client FTP instal·lat.
+
+**Solució** `sudo apt install ftp`, o fes servir `lftp`, més complet.
+
+## Resum
+
+- FTP fa servir **dos canals**: control al port 21 i dades a part.
+- En **actiu** connecta el servidor; en **passiu**, el client. Avui, passiu.
+- La primera xifra del codi de resposta ja et diu si ha anat bé, falta un pas o hi ha error.
+- El **mode binari** és l'únic segur; el mode text només retoca finals de línia.
+- Tot viatja **en clar**, contrasenya inclosa.
+
+| Dins de la sessió | Per a què serveix |
+|---|---|
+| `ls` · `cd` | Moure's pel servidor |
+| `get` · `put` | Baixar i pujar un fitxer |
+| `mget` · `mput` | Baixar i pujar uns quants |
+| `binary` · `ascii` | Canviar el mode de transferència |
+| `passive` | Canviar entre passiu i actiu |
+| `bye` | Tancar la sessió |
+
+**Següent:** a _T3.2 · Comptes, accés anònim i límits_ veuràs qui pot entrar al servidor i fins on.
+
+## Comprova el que has après
+
+<Quiz>
+  <Question id="t3-1-canals" type="single" statement="Quantes connexions TCP fa servir una transferència per FTP?" explanation="FTP separa el canal de control de les connexions que transporten les dades." options={[["Una de sola, pel port 21", false], ["Dues: una de control i una de dades", true], ["Una per cada fitxer, sempre pel port 20", false], ["Cap: FTP funciona sobre UDP", false]]} />
+  <Question id="t3-1-passiu" type="single" statement="Un client darrere d'un router amb NAT no aconsegueix llistar el directori. Què li dius?" explanation="En passiu el client inicia la connexió de dades cap al port anunciat pel servidor." options={[["Que canviï a mode text", false], ["Que faci servir el mode passiu", true], ["Que faci servir el mode actiu", false], ["Que canviï el port de control al 20", false]]} />
+  <Question id="t3-1-codi" type="single" statement="El servidor respon <code>331</code>. Què vol dir?" explanation="Els codis de resposta indiquen l’estat de la conversa, no el contingut del fitxer." options={[["Que l'operació ha acabat bé", false], ["Que falta un pas més: espera la contrasenya", true], ["Que hi ha un error definitiu", false], ["Que el servidor està saturat", false]]} />
+  <Question id="t3-1-binari" type="single" statement="Per què una imatge transferida en mode text arriba malmesa?" explanation="El mode binari conserva els bytes del fitxer i evita transformacions de text." options={[["Perquè es comprimeix i es perd qualitat", false], ["Perquè es canvien els bytes de final de línia dins del fitxer", true], ["Perquè el mode text talla el fitxer als 64 KB", false], ["Perquè el mode text xifra el contingut", false]]} />
+  <Question id="t3-1-afirmacions" type="multi" statement="Selecciona totes les afirmacions certes sobre FTP" explanation="FTP en clar exposa credencials; el canal de dades pot fallar encara que el login funcioni." options={[["La contrasenya viatja en text pla.", true], ["El canal de dades s'obre i es tanca a cada transferència.", true], ["La resposta <code>227</code> indica al client on ha d'anar a buscar les dades.", true], ["El mode actiu és el recomanat avui dia.", false], ["Amb la configuració de sèrie de vsftpd els usuaris ja poden pujar fitxers.", false]]} />
+</Quiz>
+
+## Al currículum
+
+<details class="fold">
+<summary>Mostra els criteris</summary>
+
+**Contingut 3.2** Ordres de control, autenticació, gestió i transferència de fitxers. Mode text i binari.
+
+**CA 3.1** Estableix la utilitat i mode d'operació del servei de transferència de fitxers.
+
+</details>

@@ -1,0 +1,159 @@
+---
+ref: A3.1
+title: "Servidor FTP per a l'equip"
+description: "Comptes propis, permís d'escriptura i cadascú tancat al seu directori."
+---
+
+import Callout from "../../../components/Callout.astro";
+import Chroot from "../../../components/Chroot.astro";
+import Topologia from "../../../components/Topologia.astro";
+
+## Amb què treballaràs
+
+### Abans de començar
+
+D'aquest RA: la teoria [T3.1](../../teoria/t3-1-ftp-fonaments/) i la guia [G3.1](../../guies/g3-1-vsftpd/). Del [RA2](../../../ra2/): tenir feta l'activitat [A2.3](../../../ra2/activitats/a2-3-kea-i-bind/), amb el DHCP, el DNS i el NAT funcionant.
+
+L'FTP no arriba a una xarxa buida: s'afegeix a la que vas muntar al RA2. El client rep adreça del teu Kea, troba el servidor pel nom gràcies al teu BIND i surt a Internet pel teu NAT. L'únic servei nou és el **vsftpd**:
+
+<Topologia
+  nodes={[
+    { name: "Xarxa del centre", detail: "Internet", faint: true },
+    { name: "Ubuntu Server", detail: "192.168.1.8 · elteunom.internal", has: ["Kea", "BIND", "nftables"], adds: ["vsftpd"] },
+    { name: "Ubuntu Desktop", detail: "adreça per DHCP", has: ["ftp", "client gràfic"] },
+  ]}
+  links={["puigcastellar1", "personal1 · 192.168.1.0/24"]}
+  caption="En gris, el que ja tens del RA2. En blau, el que afegeixes en aquesta activitat."
+/>
+
+| Màquina | Targetes | Paper |
+|---|---|---|
+| Ubuntu **Server** | puigcastellar1 + personal1 | DHCP, DNS, porta d'enllaç i ara FTP |
+| Ubuntu **Desktop** | només personal1 | Client, sense configurar res a mà |
+
+Parteix del servidor de l'[A2.3](../../../ra2/activitats/a2-3-kea-i-bind/). Si ja no el tens, torna'l a muntar amb el teu document al davant. Comprova que no hi hagi cap servidor FTP instal·lat. El client ha de ser d'escriptori: part de les comprovacions es fan amb un client gràfic.
+
+<Callout kind="nota">
+
+**Si el teu DNS no funciona**, no et quedis encallat: fes l'activitat amb la IP, `ftp 192.168.1.8`, i deixa'n constància al document. Perds les comprovacions del nom, no la resta.
+
+</Callout>
+
+## Què has de fer
+
+1. Deixar el servidor com al final de l'[A2.3](../../../ra2/activitats/a2-3-kea-i-bind/): `192.168.1.8/24` a `personal1`, Kea, la teva zona i el NAT.
+2. Afegir a la zona el nom **`ftp`**, com a àlies del servidor, i apujar el serial.
+3. Instal·lar **vsftpd**, escoltant només per `personal1` i servint només els usuaris del sistema, sense accés anònim.
+4. Crear el grup i els **quatre comptes** de la taula, amb el seu directori de treball.
+5. Fer que cada usuari quedi **tancat** al seu directori i que hi pugui pujar fitxers.
+6. Deixar entrar només els comptes autoritzats de la taula i justificar el mecanisme de control d'accés triat.
+
+| Compte | Grup | Pot entrar |
+|---|---|---|
+| `alumne1` | `ftpusers` | Sí |
+| `alumne2` | `ftpusers` | Sí |
+| `prof1` | `ftpusers` | Sí |
+| `convidat` | `ftpusers` | **No** |
+
+### On trobaràs ajuda
+
+La guia documenta la configuració i la teoria explica el servei. Aquí tens on és cada part:
+
+| Què has de fer | On ho tens |
+|---|---|
+| La xarxa del RA2 | Activitat [A2.3](../../../ra2/activitats/a2-3-kea-i-bind/) |
+| L'àlies `ftp` a la zona | Guia [G2.1](../../../ra2/guies/g2-1-bind9/) i teoria [T2.3](../../../ra2/teoria/t2-3-zones-i-registres/) |
+| Instal·lació i primera prova | Guia [G3.1](../../guies/g3-1-vsftpd/) |
+| Escoltar només per `personal1` | Guia [G3.1](../../guies/g3-1-vsftpd/), «Només per la targeta interna» |
+| Escriptura, chroot i control d'accés | Guia [G3.1](../../guies/g3-1-vsftpd/) |
+| Permisos del directori de cada usuari | Guia [G3.1](../../guies/g3-1-vsftpd/), «L'arrel del chroot» |
+| Ordres dins de la sessió FTP | Teoria [T3.1](../../teoria/t3-1-ftp-fonaments/), taula del resum |
+
+## Tres serveis, la mateixa regla
+
+<Callout kind="recordatori">
+
+Com el Kea i el BIND, el vsftpd escolta **només** per `personal1`. Un FTP obert a la xarxa del centre ensenya contrasenyes en clar a tothom qui hi passi.
+
+</Callout>
+
+## El directori on aterra l'usuari no pot ser seu
+
+<Callout kind="recordatori">
+
+Si l'arrel del chroot és escrivible per l'usuari, vsftpd es negarà a servir-lo. La solució no és desactivar el chroot ni afegir-hi `allow_writeable_chroot`: és col·locar bé els permisos, amb l'arrel de `root` i una carpeta seva a dins.
+
+I recorda que el compte necessita una _shell_ vàlida per autenticar-se, o rebràs un `530` tot i escriure bé la contrasenya.
+
+</Callout>
+
+<Chroot />
+
+## Dues decisions que has de prendre tu
+
+**Com controles qui pot entrar.** Tria un mecanisme que respecti la taula i impedeixi l'accés dels altres comptes del sistema. Aplica'l i explica per què l'has triat. El `convidat` ha de continuar al grup `ftpusers`, però sense poder entrar.
+
+**Amb quins permisos arriben els fitxers pujats.** Els valors de sèrie deixen els fitxers només per al propietari. Decideix si a la teva situació això és el que vols, i justifica-ho amb la directiva corresponent.
+
+## Com sabràs que ho has fet bé
+
+Abans d'entregar, has de poder respondre **sí** a totes aquestes preguntes, amb la sortida d'una comanda o una captura al davant:
+
+- El servei està actiu i escolta al port 21 **només** per la IP de `personal1`.
+- Des del client, `ftp.elteunom.internal` resol a la IP del servidor, i també la inversa.
+- Des del client, `alumne1` entra **pel nom**, puja un fitxer i el torna a baixar.
+- Dins de la sessió, `pwd` retorna `/` i `cd ..` no el treu del seu directori.
+- `alumne1` no veu els fitxers d'`alumne2` ni pot arribar a `/etc`.
+- Els comptes `alumne2` i `prof1` també poden entrar; `convidat` i un altre compte del sistema no autoritzat reben un error d'autenticació.
+- La mateixa connexió funciona amb un **client gràfic** del sistema d'escriptori.
+
+## Problemes
+
+### El servei no arrenca després d'editar la configuració
+
+**Causa** Un espai al voltant de l'`=`, una directiva mal escrita o l'arrel del chroot escrivible.
+
+**Solució** `journalctl -u vsftpd -n 20` et diu quina línia i quin motiu.
+
+### Entra, però no pot pujar res
+
+**Causa** Falta `write_enable`, o la carpeta de destinació no és de l'usuari.
+
+**Solució** Revisa la directiva i després `ls -ld` de la carpeta on aterra.
+
+### Des del client no arriba ni a demanar l'usuari
+
+**Causa** Problema de xarxa, no d'FTP: adreça equivocada o targeta mal configurada.
+
+**Solució** `ping` primer i `sudo ss -lntp` al servidor després. Si surt `*:21` o `[::]:21`, escolta per totes les targetes.
+
+### `ftp: Name or service not known`
+
+**Causa** Problema de DNS, no d'FTP: falta l'àlies, no has apujat el serial o el client no fa servir el teu servidor.
+
+**Solució** `dig @192.168.1.8 ftp.elteunom.internal`. Si el servidor respon i el client no, mira `resolvectl status` al client.
+
+### El client gràfic es queda pensant en obrir la carpeta
+
+**Causa** Canal de dades: mode actiu on caldria passiu.
+
+**Solució** Comprova-ho amb el client de text canviant de mode, i deixa'n constància al document.
+
+## Què has d’entregar
+
+Un **document tècnic** on expliquis tot el que has anat fent, amb el teu `/etc/vsftpd.conf`, els permisos dels directoris i les captures del resultat, tant del client de text com del gràfic. Inclou el mecanisme de control d'accés triat, la justificació i les proves amb comptes autoritzats i no autoritzats.
+
+Respon-hi també, amb les teves paraules: **què podria fer `alumne1` si desactivessis el chroot? Posa'n dos exemples concrets amb la teva màquina.**
+
+## Al currículum
+
+<details class="fold">
+<summary>Mostra els criteris</summary>
+
+**CA 3.2** Instal·la un servei de transferència de fitxers.
+
+**CA 3.3** Crea usuaris i grups per a accés remot al servidor.
+
+**CA 3.7** Realitza proves amb clients en línia d'ordres i en mode gràfic.
+
+</details>

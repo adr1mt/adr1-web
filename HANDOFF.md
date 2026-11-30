@@ -18,6 +18,14 @@ se convierte y se revisa a mano. RA3–RA8 no tienen web pública hasta que se m
   horizontal a 320 px y sin enlaces internos rotos. Tema claro sin revisar
   (mismos componentes que A2.3).
 
+## RA3 (30/11/2026)
+
+- Publicados T3.1, G3.1 y A3.1 (sin commit todavía). La A3.1 parte de la red del
+  RA2 (A2.3): Kea, BIND y NAT, con `ftp.elteunom.internal`; con la IP si el DNS falla.
+- G3.1: nuevo apartado «Només per la targeta interna» (`listen_address`) y el
+  párrafo de `max_per_ip`, que estaba suelto al principio, movido a los límites.
+- Pendiente: T3.2, T3.3, G3.2, A3.2, A3.3, práctica integradora, Heimdall y test.
+
 ## Siguiente paso
 
 1. Comprobar la A2.5 en la web desplegada cuando acabe GitHub Actions.

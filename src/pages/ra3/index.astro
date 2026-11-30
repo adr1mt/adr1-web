@@ -1,0 +1,32 @@
+---
+import Callout from '../../components/Callout.astro';
+import RaIndex from '../../components/RaIndex.astro';
+import { getRa, getRaPages, pageUrl, raUrl } from '../../lib/site';
+
+const ra = getRa('ra3');
+const pages = await getRaPages(ra.id);
+const ref = (r: string) => pageUrl(pages.find((p) => p.data.ref === r)!);
+---
+
+<RaIndex
+  ra={ra}
+  description="FTP, comptes enjaulats, accés anònim i transferències xifrades."
+  afterHeadings={[{ depth: 2, slug: 'l-ftp-s-afegeix-a-la-xarxa-del-ra2', text: "L'FTP s'afegeix a la xarxa del RA2" }]}
+>
+  <p>
+    Les activitats parteixen del servidor que vas muntar al <a href={raUrl(getRa('ra2'))}>RA2</a>: targetes
+    <code>puigcastellar1</code> i <code>personal1</code>, xarxa interna <code>192.168.1.0/24</code>,
+    amb DHCP, DNS i NAT funcionant.
+  </p>
+
+  <Fragment slot="after">
+    <h2 id="l-ftp-s-afegeix-a-la-xarxa-del-ra2">L'FTP s'afegeix a la xarxa del RA2</h2>
+    <Callout kind="recordatori">
+      <p>
+        El client troba el servidor pel nom, <code>ftp.elteunom.internal</code>, gràcies al teu BIND.
+        Si el DNS no et funciona, pots fer les activitats amb la IP i deixar-ne constància. Ho tens
+        explicat a l'<a href={ref('A3.1')}>A3.1</a>.
+      </p>
+    </Callout>
+  </Fragment>
+</RaIndex>

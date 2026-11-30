@@ -16,6 +16,7 @@ export type RaPage = CollectionEntry<'ra'>;
 export const RAS = [
   { id: 'ra1', n: 1, short: 'Servei DHCP', title: 'Instal·lació de serveis de configuració dinàmica (DHCP)' },
   { id: 'ra2', n: 2, short: 'Servei DNS', title: 'Instal·lació de serveis de resolució de noms (DNS)' },
+  { id: 'ra3', n: 3, short: 'Servei FTP', title: 'Instal·lació de serveis de transferència de fitxers' },
 ] as const;
 
 export type Ra = (typeof RAS)[number];
