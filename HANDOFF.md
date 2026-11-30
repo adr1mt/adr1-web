@@ -20,7 +20,7 @@ se convierte y se revisa a mano. RA3–RA8 no tienen web pública hasta que se m
 
 ## RA3 (30/11/2026)
 
-- Publicados T3.1, G3.1 y A3.1 (sin commit todavía). La A3.1 parte de la red del
+- Publicados T3.1, G3.1 y A3.1 (commit 540622c, desplegado). La A3.1 parte de la red del
   RA2 (A2.3): Kea, BIND y NAT, con `ftp.elteunom.internal`; con la IP si el DNS falla.
 - G3.1: nuevo apartado «Només per la targeta interna» (`listen_address`) y el
   párrafo de `max_per_ip`, que estaba suelto al principio, movido a los límites.
