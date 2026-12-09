@@ -2,6 +2,7 @@
 ref: T3.3
 title: "FTPS i SFTP"
 description: "Dues maneres de xifrar, i per què no són la mateixa cosa."
+draft: true
 ---
 
 import Callout from "../../../components/Callout.astro";
@@ -15,7 +16,7 @@ import Quiz from "../../../components/Quiz.astro";
 - Distingir **FTP**, **FTPS** i **SFTP**, i saber quin és quin.
 - Veure amb un capturador que l'FTP en clar ensenya la contrasenya.
 - Explicar per què activar el TLS no n'obliga l'ús.
-- Muntar **SFTP** enjaulat amb OpenSSH, sense instal·lar res.
+- Muntar **SFTP** engabiat amb OpenSSH, sense instal·lar res.
 - Provar-ho amb clients de línia d'ordres i gràfics.
 
 ## Tres noms que sonen igual
@@ -179,8 +180,8 @@ Per això la recomanació professional d'avui és curta: si el servei ha de sort
 - **FTPS** és FTP dins de TLS, mateix servidor i mateix port 21.
 - **SFTP** és un subsistema de **SSH**, port 22, i no té res a veure amb FTP.
 - Activar el TLS **no n'obliga l'ús**: s'ha de forçar a part.
-- A l'usuari d'SFTP se li tanca la consola i se l'enjaula al seu directori.
-- La jaula d'SSH és més exigent: tota la ruta ha de ser de `root` i no escrivible.
+- A l'usuari d'SFTP se li tanca la consola i se l'engabia al seu directori.
+- La gàbia d'SSH és més exigent: tota la ruta ha de ser de `root` i no escrivible.
 
 Per aplicar aquests conceptes, les activitats [A3.1](../../activitats/a3-1-servidor-ftp/), [A3.2](../../activitats/a3-2-ftp-public-i-limits/) i [A3.3](../../activitats/a3-3-sftp-i-xifrat/) munten aquest servei de cap a peus i el tanquen bé.
 
@@ -190,7 +191,7 @@ Per aplicar aquests conceptes, les activitats [A3.1](../../activitats/a3-1-servi
   <Question id="t3-3-sftp" type="single" statement="Quin servei has de tenir en marxa per oferir SFTP?" explanation="SFTP és un protocol sobre SSH; FTPS és FTP protegit amb TLS." options={[["El servidor FTP amb el TLS activat", false], ["<code>ssh</code>, que ja porta el subsistema SFTP", true], ["Un paquet propi, <code>sftpd</code>", false], ["Cap: SFTP funciona sense servidor", false]]} />
   <Question id="t3-3-ports" type="single" statement="Per quins ports treballen FTPS explícit i SFTP?" explanation="SFTP acostuma a utilitzar SSH al 22; FTPS explícit comença la conversa FTP al 21." options={[["990 i 21", false], ["21 i 22", true], ["22 i 21", false], ["Tots dos pel 990", false]]} />
   <Question id="t3-3-forca" type="single" statement="Has posat <code>ssl_enable=YES</code> i prou. Què passa?" explanation="Oferir TLS no impedeix l’accés en clar: cal exigir-lo també a autenticació i dades." options={[["Que ningú no pot connectar", false], ["Que es pot xifrar, però qui vulgui encara pot entrar en clar", true], ["Que el servidor passa a escoltar pel port 22", false], ["Que l'accés anònim queda xifrat automàticament", false]]} />
-  <Question id="t3-3-chroot" type="single" statement="L'SFTP es tanca just després d'autenticar. Què mires primer?" explanation="La jaula SFTP restringeix directoris; restringir la consola i els túnels exigeix controls addicionals." options={[["El mode passiu del client", false], ["Els permisos del <code>ChrootDirectory</code> i de tota la ruta per sobre", true], ["El certificat del servidor", false], ["La directiva <code>write_enable</code>", false]]} />
+  <Question id="t3-3-chroot" type="single" statement="L'SFTP es tanca just després d'autenticar. Què mires primer?" explanation="La gàbia SFTP restringeix directoris; restringir la consola i els túnels exigeix controls addicionals." options={[["El mode passiu del client", false], ["Els permisos del <code>ChrootDirectory</code> i de tota la ruta per sobre", true], ["El certificat del servidor", false], ["La directiva <code>write_enable</code>", false]]} />
   <Question id="t3-3-afirmacions" type="multi" statement="Selecciona totes les afirmacions certes" explanation="Xifratge, autenticació i restricció de permisos resolen problemes diferents." options={[["SFTP no fa servir cap canal de dades separat.", true], ["FTPS explícit comença en clar i demana xifrar amb <code>AUTH TLS</code>.", true], ["<code>ForceCommand internal-sftp</code> impedeix obrir una consola.", true], ["SFTP és el mateix protocol que FTP amb xifratge.", false], ["Un certificat autosignat el validen els clients sense dir res.", false]]} />
 </Quiz>
 

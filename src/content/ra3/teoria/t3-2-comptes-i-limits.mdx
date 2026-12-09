@@ -13,13 +13,13 @@ import Quiz from "../../../components/Quiz.astro";
 
 ## Què sabràs fer en acabar
 
-- Explicar què guanyes **enjaulant** un usuari al seu directori.
+- Explicar què guanyes **engabiant** un usuari al seu directori.
 - Crear usuaris i grups pensats per a accés remot.
 - Tancar cada usuari al seu directori amb **chroot**.
 - Decidir _qui_ pot entrar amb una llista blanca.
 - Comprovar el servei i llegir-ne el registre.
 
-## Enjaular l'usuari: chroot
+## Engabiar l'usuari: chroot
 
 Sense `chroot_local_user`, qui entra per FTP es pot moure per **tot el sistema de fitxers**: pot baixar-se `/etc/passwd` o llegir els directoris dels companys. Té els permisos del seu compte, i això és massa.
 
@@ -91,7 +91,7 @@ Per això la regla és **anònim de només lectura**. Si has de rebre fitxers de
 
 ### L'usuari veu tot el sistema de fitxers
 
-**Causa** No s'ha enjaulat: entra al seu directori però en pot pujar.
+**Causa** No s'ha engabiat: entra al seu directori però en pot pujar.
 
 **Solució** Activa la gàbia i comprova-ho des del client amb un canvi de directori cap amunt.
 
@@ -116,19 +116,17 @@ Per això la regla és **anònim de només lectura**. Si has de rebre fitxers de
 ## Resum
 
 - El **chroot** tanca l'usuari dins de la seva carpeta: no en pot sortir.
-- L'arrel d'una jaula **no pot ser escrivible** per qui hi queda tancat.
+- L'arrel d'una gàbia **no pot ser escrivible** per qui hi queda tancat.
 - L'accés **anònim** treballa amb un compte del sistema sense contrasenya.
 - Un directori públic ha de ser de **només lectura**, o s'omple de tot.
 - Els **límits** de connexions i velocitat són del servei; les **quotes** de disc, del sistema de fitxers.
-
-**Següent:** a la [T3.3 · FTPS i SFTP](../../teoria/t3-3-ftps-i-sftp/) veuràs com es deixa de transmetre en clar.
 
 ## Comprova el que has après
 
 <Quiz>
   <Question id="t3-2-chroot" type="single" statement="Què aconsegueixes amb <code>chroot_local_user=YES</code>?" explanation="El chroot limita l’arbre de directoris visible; no concedeix automàticament permisos d’escriptura." options={[["Que els usuaris puguin pujar fitxers", false], ["Que cada usuari vegi el seu directori com si fos l'arrel i no en pugui sortir", true], ["Que la connexió es xifri", false], ["Que només entrin els usuaris de la llista", false]]} />
   <Question id="t3-2-usuari" type="single" statement="Amb quin compte del sistema treballa una sessió anònima?" explanation="L’anònim no té compte propi: vsftpd treballa amb l’usuari de sistema <code>ftp</code>, i el que veu és el directori d’aquest compte." options={[["<code>root</code>", false], ["<code>nobody</code>", false], ["<code>ftp</code>", true], ["<code>anonymous</code>, que es crea a cada connexió", false]]} />
-  <Question id="t3-2-arrel" type="single" statement="Per què <code>/srv/ftp</code> no pot ser escrivible?" explanation="L’arrel de la jaula ha de complir els requisits del servei; l’escriptura es dona en una carpeta interior." options={[["Perquè si no, no es pot llegir", false], ["Perquè el servei es nega a fer un chroot sobre una arrel escrivible", true], ["Perquè el sistema de fitxers no ho permet", false], ["Perquè aleshores caldria activar el mode passiu", false]]} />
+  <Question id="t3-2-arrel" type="single" statement="Per què <code>/srv/ftp</code> no pot ser escrivible?" explanation="L’arrel de la gàbia ha de complir els requisits del servei; l’escriptura es dona en una carpeta interior." options={[["Perquè si no, no es pot llegir", false], ["Perquè el servei es nega a fer un chroot sobre una arrel escrivible", true], ["Perquè el sistema de fitxers no ho permet", false], ["Perquè aleshores caldria activar el mode passiu", false]]} />
   <Question id="t3-2-quota" type="single" statement="Vols que cap usuari ocupi més d'1 GB al servidor. Què fas servir?" explanation="La quota limita l’espai ocupat; els límits de velocitat o sessions controlen altres recursos." options={[["<code>local_max_rate</code>", false], ["<code>max_per_ip</code>", false], ["Les quotes del sistema de fitxers", true], ["<code>anon_umask</code>", false]]} />
 </Quiz>
 

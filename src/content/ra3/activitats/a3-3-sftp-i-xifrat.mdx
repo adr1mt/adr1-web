@@ -2,6 +2,7 @@
 ref: A3.3
 title: "Tancar l'FTP en clar"
 description: "Veure la contrasenya viatjant, i deixar el servei de manera que ja no es pugui veure."
+draft: true
 ---
 
 import Callout from "../../../components/Callout.astro";
@@ -11,7 +12,7 @@ import Topologia from "../../../components/Topologia.astro";
 
 ### Abans de començar
 
-D'aquest RA: les teories [T3.2](../../teoria/t3-2-comptes-i-limits/) (comptes i jaules) i [T3.3](../../teoria/t3-3-ftps-i-sftp/) (FTPS i SFTP), i les guies [G3.1](../../guies/g3-1-vsftpd/) i [G3.2](../../guies/g3-2-sftp/). Tenir feta l'activitat [A3.1](../../activitats/a3-1-servidor-ftp/). Et convé tenir fresca la captura de trànsit del [RA1](../../../ra1/).
+D'aquest RA: les teories [T3.2](../../teoria/t3-2-comptes-i-limits/) (comptes i gàbies) i [T3.3](../../teoria/t3-3-ftps-i-sftp/) (FTPS i SFTP), i les guies [G3.1](../../guies/g3-1-vsftpd/) i [G3.2](../../guies/g3-2-sftp/). Tenir feta l'activitat [A3.1](../../activitats/a3-1-servidor-ftp/). Et convé tenir fresca la captura de trànsit del [RA1](../../../ra1/).
 
 Treballes amb les dues màquines de l'[A3.1](../../activitats/a3-1-servidor-ftp/), amb adreça fixa i sense DNS. No hi afegeixes cap màquina. Hi afegeixes el xifratge: el TLS al vsftpd i l'SFTP del servidor SSH que ja tens.
 
@@ -32,15 +33,15 @@ Treballes amb les dues màquines de l'[A3.1](../../activitats/a3-1-servidor-ftp/
 
 **Preparació del client:** comprova que disposa de les eines de la guia. Des de `personal1` no surt a Internet: per instal·lar `lftp`, connecta-li una targeta a `puigcastellar1`, instal·la i torna a deixar-li només `personal1`.
 
-Parteix del servidor de l'[A3.1](../../activitats/a3-1-servidor-ftp/), amb un usuari local enjaulat que ja pot pujar i baixar fitxers per FTP. En aquesta mateixa pràctica compararàs el servei abans i després del xifratge.
+Parteix del servidor de l'[A3.1](../../activitats/a3-1-servidor-ftp/), amb un usuari local engabiat que ja pot pujar i baixar fitxers per FTP. En aquesta mateixa pràctica compararàs el servei abans i després del xifratge.
 
 ## Què has de fer
 
-1. Comprovar que l'usuari enjaulat de l'[A3.1](../../activitats/a3-1-servidor-ftp/) entra per `192.168.1.8` i hi pot llegir i escriure abans de capturar l'FTP en clar.
+1. Comprovar que l'usuari engabiat de l'[A3.1](../../activitats/a3-1-servidor-ftp/) entra per `192.168.1.8` i hi pot llegir i escriure abans de capturar l'FTP en clar.
 2. **Capturar** al servidor, per la targeta de `personal1`, una sessió que obris des del client, i localitzar l'usuari i la contrasenya al trànsit.
 3. Activar **FTPS** i forçar-lo, de manera que ja no s'accepti cap sessió en clar.
 4. Repetir la captura i demostrar que ara no s'hi llegeix res.
-5. Oferir **SFTP** per al mateix usuari, enjaulat i sense consola.
+5. Oferir **SFTP** per al mateix usuari, engabiat i sense consola.
 
 | Ha de poder | No ha de poder |
 |---|---|
@@ -52,7 +53,7 @@ Parteix del servidor de l'[A3.1](../../activitats/a3-1-servidor-ftp/), amb un us
 
 | Què has de fer | On ho tens |
 |---|---|
-| Servidor amb usuari enjaulat | Activitat [A3.1](../../activitats/a3-1-servidor-ftp/) i guia [G3.1](../../guies/g3-1-vsftpd/) |
+| Servidor amb usuari engabiat | Activitat [A3.1](../../activitats/a3-1-servidor-ftp/) i guia [G3.1](../../guies/g3-1-vsftpd/) |
 | Capturar el trànsit del port 21 | Teoria [T3.3](../../teoria/t3-3-ftps-i-sftp/#mira-la-contrasenya-passar-en-clar), amb la targeta de `personal1` en lloc de `lo` |
 | Activar i forçar el TLS | Guia [G3.1](../../guies/g3-1-vsftpd/#les-directives-de-ftps), FTPS |
 | Client amb suport d'FTPS | Guia [G3.1](../../guies/g3-1-vsftpd/#xifrar-les-sessions-amb-ftps): `lftp` o un client gràfic |

@@ -2,6 +2,7 @@
 ref: G3.2
 title: "Guia: SFTP d'OpenSSH"
 description: "Transferència xifrada sense instal·lar cap servei nou."
+draft: true
 ---
 
 import Callout from "../../../components/Callout.astro";
@@ -15,7 +16,7 @@ Documentació oficial: `man sshd_config` i [openssh.com/manual.html](https://www
 
 ## El bloc Match del sshd_config
 
-SFTP enjaulat, **al final** de `/etc/ssh/sshd_config`:
+SFTP engabiat, **al final** de `/etc/ssh/sshd_config`:
 
 ```text title="Fitxer · sshd_config"
 Match Group sftpusers
@@ -35,7 +36,7 @@ El `%u` és el nom de qui entra. Tot el que ve després d'un `Match` s'aplica no
 
 Si no es compleix, la connexió es talla de seguida i el missatge del client no diu per què. Qui t'ho explica és el registre del servidor.
 
-## Enjaular un grup dins de SFTP
+## Engabiar un grup dins de SFTP
 
 1. **Prepara el grup d'SFTP** i posa-hi l'usuari:
 
@@ -92,7 +93,7 @@ Si no es compleix, la connexió es talla de seguida i el missatge del client no 
 <Callout kind="bones pràctiques">
 
 - **Valida sempre amb `sshd -t`** abans de recarregar: un `sshd_config` trencat et deixa fora de la màquina.
-- **Enjaula per grup, no per usuari**: donar d'alta algú nou és afegir-lo al grup, no tornar a tocar la configuració.
+- **Engabia per grup, no per usuari**: donar d'alta algú nou és afegir-lo al grup, no tornar a tocar la configuració.
 - **El bloc `Match` va al final del fitxer**: tot el que ve després només s'aplica a aquell grup.
 - **Deixa oberta una segona sessió SSH** mentre proves, per si la recàrrega et tanca la primera.
 - **SFTP abans que FTPS** sempre que puguis: un sol port i cap certificat a mantenir.

@@ -1,7 +1,7 @@
 ---
 ref: G3.1
 title: "Guia: vsftpd"
-description: "Usuaris locals enjaulats, accés anònim, límits i FTPS."
+description: "Usuaris locals engabiats, accés anònim, límits i FTPS."
 ---
 
 import Callout from "../../../components/Callout.astro";
@@ -53,7 +53,7 @@ De sèrie, vsftpd escolta per **totes** les targetes, també per `puigcastellar1
 
 Ho comproves amb `sudo ss -lntp | grep :21`: ha de sortir `192.168.1.8:21`, no `*:21`.
 
-## Configuració per a usuaris locals enjaulats
+## Configuració per a usuaris locals engabiats
 
 Aquestes són les línies que canvies o afegeixes a `/etc/vsftpd.conf`:
 
@@ -99,7 +99,7 @@ La bona sortida, dibuixada:
 
 <Chroot />
 
-## Muntar el servidor amb usuaris enjaulats
+## Muntar el servidor amb usuaris engabiats
 
 1. **Instal·la i desa una còpia** del fitxer original:
 
@@ -296,7 +296,7 @@ Amb el servidor d'usuaris locals ja muntat:
         localhost
    ```
 
-   El client `ftp` ha de rebre `530 Non-anonymous sessions must use encryption`. Repeteix la captura de T3.3 amb `lftp`: la salutació del servidor i `AUTH TLS` encara són llegibles abans del xifratge, però `USER` i `PASS` ja no ho són.
+   El client `ftp` ha de rebre `530 Non-anonymous sessions must use encryption`. Si captures la sessió de `lftp`, la salutació del servidor i `AUTH TLS` encara són llegibles abans del xifratge, però `USER` i `PASS` ja no ho són.
 
 <Callout kind="nota">
 

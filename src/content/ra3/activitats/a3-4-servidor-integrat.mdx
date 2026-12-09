@@ -1,7 +1,7 @@
 ---
 ref: A3.4
 title: "Un servidor de fitxers sencer"
-description: "Equip enjaulat, repositori públic, xifratge i casos per diagnosticar, tot a la mateixa màquina."
+description: "Equip engabiat, repositori públic, xifratge i casos per diagnosticar, tot a la mateixa màquina."
 draft: true
 ---
 
@@ -48,9 +48,9 @@ Una petita empresa, `elteunom.internal`, vol un sol servidor de fitxers amb tres
 
 | Qui | Com entra | On aterra | Què pot fer |
 |---|---|---|---|
-| L'equip: `marta` i `pau` | **FTPS**, port 21 | El seu directori, enjaulat | Pujar i baixar a `fitxers/` |
+| L'equip: `marta` i `pau` | **FTPS**, port 21 | El seu directori, engabiat | Pujar i baixar a `fitxers/` |
 | Qualsevol de la xarxa | **FTP anònim**, port 21 | `/srv/ftp` | Només llistar i baixar |
-| Un client extern: `client1` | **SFTP**, port 22 | El seu directori, enjaulat | Pujar a `entrega/`, sense consola |
+| Un client extern: `client1` | **SFTP**, port 22 | El seu directori, engabiat | Pujar a `entrega/`, sense consola |
 
 Un quart compte, `becari`, és al grup de l'equip però encara **no** ha d'entrar per FTP.
 
@@ -60,11 +60,11 @@ Un quart compte, `becari`, és al grup de l'equip però encara **no** ha d'entra
 2. Tenir a la zona l'àlies **`ftp`** del servidor.
 3. Instal·lar **vsftpd** escoltant només per `personal1`.
 4. Crear el grup `ftpusers` amb `marta`, `pau` i `becari`, i deixar entrar per FTP només `marta` i `pau`.
-5. Enjaular-los al seu directori, amb una carpeta `fitxers/` on puguin escriure.
+5. Engabiar-los al seu directori, amb una carpeta `fitxers/` on puguin escriure.
 6. Publicar `/srv/ftp` per a l'anònim, de **només lectura**, amb una carpeta `manuals/` i un fitxer gran per provar velocitats.
 7. Aplicar els límits de la taula.
 8. **Forçar FTPS** per als comptes amb nom. L'anònim continua en clar: només baixa coses públiques.
-9. Crear `client1` al grup `sftpusers`: entra per SFTP, enjaulat, i no té consola ni FTP.
+9. Crear `client1` al grup `sftpusers`: entra per SFTP, engabiat, i no té consola ni FTP.
 10. Respondre els casos del final de la pàgina.
 
 | Límit | Anònim | Equip |
@@ -84,7 +84,7 @@ Els límits van en unitats humanes. A la configuració, en bytes per segon i en 
 | Comptes, llista blanca i gàbia | Guia [G3.1](../../guies/g3-1-vsftpd/) i el teu document de l'[A3.1](../../activitats/a3-1-servidor-ftp/) |
 | Anònim i límits | Guia [G3.1](../../guies/g3-1-vsftpd/) i el teu document de l'[A3.2](../../activitats/a3-2-ftp-public-i-limits/) |
 | FTPS forçat | Guia [G3.1](../../guies/g3-1-vsftpd/), «Les directives de FTPS» |
-| SFTP enjaulat | Guia [G3.2](../../guies/g3-2-sftp/) i el teu document de l'[A3.3](../../activitats/a3-3-sftp-i-xifrat/) |
+| SFTP engabiat | Guia [G3.2](../../guies/g3-2-sftp/) i el teu document de l'[A3.3](../../activitats/a3-3-sftp-i-xifrat/) |
 
 ## Tres accessos, dues gàbies
 
