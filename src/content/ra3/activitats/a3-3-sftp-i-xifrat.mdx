@@ -13,36 +13,30 @@ import Topologia from "../../../components/Topologia.astro";
 
 D'aquest RA: les teories [T3.2](../../teoria/t3-2-comptes-i-limits/) (comptes i jaules) i [T3.3](../../teoria/t3-3-ftps-i-sftp/) (FTPS i SFTP), i les guies [G3.1](../../guies/g3-1-vsftpd/) i [G3.2](../../guies/g3-2-sftp/). Tenir feta l'activitat [A3.1](../../activitats/a3-1-servidor-ftp/). Et convé tenir fresca la captura de trànsit del [RA1](../../../ra1/).
 
-Treballes sobre la mateixa xarxa: el servidor del RA2 amb el vsftpd de l'[A3.1](../../activitats/a3-1-servidor-ftp/). No hi afegeixes cap màquina. Hi afegeixes el xifratge: el TLS al vsftpd i l'SFTP del servidor SSH que ja tens.
+Treballes amb les dues màquines de l'[A3.1](../../activitats/a3-1-servidor-ftp/), amb adreça fixa i sense DNS. No hi afegeixes cap màquina. Hi afegeixes el xifratge: el TLS al vsftpd i l'SFTP del servidor SSH que ja tens.
 
 <Topologia
   nodes={[
     { name: "Xarxa del centre", detail: "Internet", faint: true },
-    { name: "Ubuntu Server", detail: "192.168.1.8 · ftp.elteunom.internal", has: ["Kea", "BIND", "nftables", "vsftpd"], adds: ["FTPS", "SFTP", "tcpdump"] },
-    { name: "Ubuntu Desktop", detail: "adreça per DHCP", has: ["ftp", "client gràfic"], adds: ["lftp", "sftp"] },
+    { name: "Ubuntu Server", detail: "192.168.1.8, fixa", has: ["vsftpd"], adds: ["FTPS", "SFTP", "tcpdump"] },
+    { name: "Ubuntu Desktop", detail: "192.168.1.20, fixa", has: ["ftp", "client gràfic"], adds: ["lftp", "sftp"] },
   ]}
   links={["puigcastellar1", "personal1 · 192.168.1.0/24 · aquí captures"]}
-  caption="En gris, el que ja tens del RA2 i de l'A3.1. En blau, el que afegeixes en aquesta activitat. La captura es fa al servidor, per la targeta de personal1."
+  caption="En gris, el que ja tens de l'A3.1. En blau, el que afegeixes en aquesta activitat. La captura es fa al servidor, per la targeta de personal1."
 />
 
 | Màquina | Targetes | Adreça |
 |---|---|---|
 | Ubuntu **Server** | puigcastellar1 + personal1 | `192.168.1.8/24` a personal1 |
-| Ubuntu **Desktop** | només personal1 | Per DHCP, del teu Kea |
+| Ubuntu **Desktop** | només personal1 | `192.168.1.20/24` fixa |
 
-**Preparació del client:** comprova que disposa de les eines de la guia. El client surt a Internet pel teu NAT, així que pots instal·lar-hi paquets sense tocar-ne les targetes.
+**Preparació del client:** comprova que disposa de les eines de la guia. Des de `personal1` no surt a Internet: per instal·lar `lftp`, connecta-li una targeta a `puigcastellar1`, instal·la i torna a deixar-li només `personal1`.
 
 Parteix del servidor de l'[A3.1](../../activitats/a3-1-servidor-ftp/), amb un usuari local enjaulat que ja pot pujar i baixar fitxers per FTP. En aquesta mateixa pràctica compararàs el servei abans i després del xifratge.
 
-<Callout kind="nota">
-
-**Si el teu DNS no funciona**, no et quedis encallat: fes l'activitat amb la IP, `192.168.1.8`, i deixa'n constància al document. Perds les comprovacions del nom, no la resta.
-
-</Callout>
-
 ## Què has de fer
 
-1. Comprovar que l'usuari enjaulat de l'[A3.1](../../activitats/a3-1-servidor-ftp/) entra per `ftp.elteunom.internal` i hi pot llegir i escriure abans de capturar l'FTP en clar.
+1. Comprovar que l'usuari enjaulat de l'[A3.1](../../activitats/a3-1-servidor-ftp/) entra per `192.168.1.8` i hi pot llegir i escriure abans de capturar l'FTP en clar.
 2. **Capturar** al servidor, per la targeta de `personal1`, una sessió que obris des del client, i localitzar l'usuari i la contrasenya al trànsit.
 3. Activar **FTPS** i forçar-lo, de manera que ja no s'accepti cap sessió en clar.
 4. Repetir la captura i demostrar que ara no s'hi llegeix res.
@@ -82,12 +76,11 @@ I fes servir una contrasenya de prova. No et convé veure la teva contrasenya re
 
 ## Com sabràs que ho has fet bé
 
-- Des del client, `ftp.elteunom.internal` resol a la IP del servidor.
 - Tens una captura, feta a `personal1`, on es llegeixen `USER` i `PASS` abans d'activar el TLS.
 - Tens la mateixa captura després, on el contingut ja no és llegible.
 - Un client sense suport de TLS ja **no** pot autenticar-se.
 - Un client amb FTPS entra i transfereix fitxers correctament.
-- `sftp` funciona amb l'usuari, pel nom `ftp.elteunom.internal`, i `ssh` amb el mateix compte no dona consola.
+- `sftp` funciona amb l'usuari contra `192.168.1.8`, i `ssh` amb el mateix compte no dona consola.
 - Per SFTP, l'usuari no pot sortir del seu directori.
 
 ## Problemes

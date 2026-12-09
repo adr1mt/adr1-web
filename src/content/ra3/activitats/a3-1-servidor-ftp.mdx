@@ -12,37 +12,31 @@ import Topologia from "../../../components/Topologia.astro";
 
 ### Abans de començar
 
-D'aquest RA: la teoria [T3.1](../../teoria/t3-1-ftp-fonaments/) i la guia [G3.1](../../guies/g3-1-vsftpd/). Del [RA2](../../../ra2/): tenir feta l'activitat [A2.3](../../../ra2/activitats/a2-3-kea-i-bind/), amb el DHCP, el DNS i el NAT funcionant.
+D'aquest RA: la teoria [T3.1](../../teoria/t3-1-ftp-fonaments/) i la guia [G3.1](../../guies/g3-1-vsftpd/). Del [RA1](../../../ra1/): la guia [G1.1](../../../ra1/guies/g1-1-netplan/), per posar una adreça fixa.
 
-L'FTP no arriba a una xarxa buida: s'afegeix a la que vas muntar al RA2. El client rep adreça del teu Kea, troba el servidor pel nom gràcies al teu BIND i surt a Internet pel teu NAT. L'únic servei nou és el **vsftpd**:
+Comences amb màquines noves: no reutilitzes res dels RA anteriors. Sense DHCP ni DNS a la xarxa interna, les dues màquines porten adreça fixa i el client arriba al servidor per la IP. L'únic servei que instal·les és el **vsftpd**:
 
 <Topologia
   nodes={[
     { name: "Xarxa del centre", detail: "Internet", faint: true },
-    { name: "Ubuntu Server", detail: "192.168.1.8 · elteunom.internal", has: ["Kea", "BIND", "nftables"], adds: ["vsftpd"] },
-    { name: "Ubuntu Desktop", detail: "adreça per DHCP", has: ["ftp", "client gràfic"] },
+    { name: "Ubuntu Server", detail: "192.168.1.8, fixa", adds: ["vsftpd"] },
+    { name: "Ubuntu Desktop", detail: "192.168.1.20, fixa", has: ["ftp", "client gràfic"] },
   ]}
   links={["puigcastellar1", "personal1 · 192.168.1.0/24"]}
-  caption="En gris, el que ja tens del RA2. En blau, el que afegeixes en aquesta activitat."
+  caption="En gris, el que porta el sistema de sèrie. En blau, el que afegeixes en aquesta activitat."
 />
 
 | Màquina | Targetes | Paper |
 |---|---|---|
-| Ubuntu **Server** | puigcastellar1 + personal1 | DHCP, DNS, porta d'enllaç i ara FTP |
-| Ubuntu **Desktop** | només personal1 | Client, sense configurar res a mà |
+| Ubuntu **Server** | puigcastellar1 + personal1 | `puigcastellar1` per DHCP del centre, per instal·lar paquets; `192.168.1.8/24` fixa a `personal1`. Servidor FTP |
+| Ubuntu **Desktop** | només personal1 | `192.168.1.20/24` fixa, des de la configuració de xarxa de l'escriptori. Client |
 
-Parteix del servidor de l'[A2.3](../../../ra2/activitats/a2-3-kea-i-bind/). Si ja no el tens, torna'l a muntar amb el teu document al davant. Comprova que no hi hagi cap servidor FTP instal·lat. El client ha de ser d'escriptori: part de les comprovacions es fan amb un client gràfic.
-
-<Callout kind="nota">
-
-**Si el teu DNS no funciona**, no et quedis encallat: fes l'activitat amb la IP, `ftp 192.168.1.8`, i deixa'n constància al document. Perds les comprovacions del nom, no la resta.
-
-</Callout>
+El client ha de ser d'escriptori: part de les comprovacions es fan amb un client gràfic. Des de `personal1` no surt a Internet: si li falta l'ordre `ftp`, instal·la-la abans, amb una targeta a `puigcastellar1`, i després deixa-li només `personal1`.
 
 ## Què has de fer
 
-1. Deixar el servidor com al final de l'[A2.3](../../../ra2/activitats/a2-3-kea-i-bind/): `192.168.1.8/24` a `personal1`, Kea, la teva zona i el NAT.
-2. Afegir a la zona el nom **`ftp`**, com a àlies del servidor, i apujar el serial.
+1. Instal·lar un Ubuntu Server nou amb les dues targetes de la taula i `192.168.1.8/24` fixa a `personal1`.
+2. Instal·lar un Ubuntu Desktop nou, només a `personal1`, amb `192.168.1.20/24` fixa, i comprovar que arriba al servidor.
 3. Instal·lar **vsftpd**, escoltant només per `personal1` i servint només els usuaris del sistema, sense accés anònim.
 4. Crear el grup i els **quatre comptes** de la taula, amb el seu directori de treball.
 5. Fer que cada usuari quedi **tancat** al seu directori i que hi pugui pujar fitxers.
@@ -61,19 +55,18 @@ La guia documenta la configuració i la teoria explica el servei. Aquí tens on 
 
 | Què has de fer | On ho tens |
 |---|---|
-| La xarxa del RA2 | Activitat [A2.3](../../../ra2/activitats/a2-3-kea-i-bind/) |
-| L'àlies `ftp` a la zona | Guia [G2.1](../../../ra2/guies/g2-1-bind9/) i teoria [T2.3](../../../ra2/teoria/t2-3-zones-i-registres/) |
+| Adreça fixa al servidor | Guia [G1.1](../../../ra1/guies/g1-1-netplan/) |
 | Instal·lació i primera prova | Guia [G3.1](../../guies/g3-1-vsftpd/) |
 | Escoltar només per `personal1` | Guia [G3.1](../../guies/g3-1-vsftpd/), «Només per la targeta interna» |
 | Escriptura, chroot i control d'accés | Guia [G3.1](../../guies/g3-1-vsftpd/) |
 | Permisos del directori de cada usuari | Guia [G3.1](../../guies/g3-1-vsftpd/), «L'arrel del chroot» |
 | Ordres dins de la sessió FTP | Teoria [T3.1](../../teoria/t3-1-ftp-fonaments/), taula del resum |
 
-## Tres serveis, la mateixa regla
+## Només per la xarxa interna
 
 <Callout kind="recordatori">
 
-Com el Kea i el BIND, el vsftpd escolta **només** per `personal1`. Un FTP obert a la xarxa del centre ensenya contrasenyes en clar a tothom qui hi passi.
+El vsftpd escolta **només** per `personal1`, la mateixa regla que seguies amb el Kea i el BIND. Un FTP obert a la xarxa del centre ensenya contrasenyes en clar a tothom qui hi passi.
 
 </Callout>
 
@@ -100,8 +93,7 @@ I recorda que el compte necessita una _shell_ vàlida per autenticar-se, o rebr�
 Abans d'entregar, has de poder respondre **sí** a totes aquestes preguntes, amb la sortida d'una comanda o una captura al davant:
 
 - El servei està actiu i escolta al port 21 **només** per la IP de `personal1`.
-- Des del client, `ftp.elteunom.internal` resol a la IP del servidor, i també la inversa.
-- Des del client, `alumne1` entra **pel nom**, puja un fitxer i el torna a baixar.
+- Des del client, `alumne1` entra amb `ftp 192.168.1.8`, puja un fitxer i el torna a baixar.
 - Dins de la sessió, `pwd` retorna `/` i `cd ..` no el treu del seu directori.
 - `alumne1` no veu els fitxers d'`alumne2` ni pot arribar a `/etc`.
 - Els comptes `alumne2` i `prof1` també poden entrar; `convidat` i un altre compte del sistema no autoritzat reben un error d'autenticació.
@@ -126,12 +118,6 @@ Abans d'entregar, has de poder respondre **sí** a totes aquestes preguntes, amb
 **Causa** Problema de xarxa, no d'FTP: adreça equivocada o targeta mal configurada.
 
 **Solució** `ping` primer i `sudo ss -lntp` al servidor després. Si surt `*:21` o `[::]:21`, escolta per totes les targetes.
-
-### `ftp: Name or service not known`
-
-**Causa** Problema de DNS, no d'FTP: falta l'àlies, no has apujat el serial o el client no fa servir el teu servidor.
-
-**Solució** `dig @192.168.1.8 ftp.elteunom.internal`. Si el servidor respon i el client no, mira `resolvectl status` al client.
 
 ### El client gràfic es queda pensant en obrir la carpeta
 

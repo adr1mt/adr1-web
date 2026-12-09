@@ -13,30 +13,24 @@ import Topologia from "../../../components/Topologia.astro";
 
 D'aquest RA: les teories [T3.1](../../teoria/t3-1-ftp-fonaments/) (modes actiu i passiu) i [T3.2](../../teoria/t3-2-comptes-i-limits/) (accés anònim i límits), i la guia [G3.1](../../guies/g3-1-vsftpd/). Tenir feta l'activitat [A3.1](../a3-1-servidor-ftp/), amb el vsftpd i els comptes funcionant.
 
-Continues sobre la mateixa xarxa: el client rep adreça del teu Kea, troba el servidor pel nom gràcies al teu BIND i surt a Internet pel teu NAT. No hi ha cap servei nou: al vsftpd de l'A3.1 hi afegeixes l'**accés anònim** i els **límits**.
+Continues amb les dues màquines de l'A3.1, amb adreça fixa i sense DNS: el client arriba al servidor per la IP. No hi ha cap servei nou: al vsftpd de l'A3.1 hi afegeixes l'**accés anònim** i els **límits**.
 
 <Topologia
   nodes={[
     { name: "Xarxa del centre", detail: "Internet", faint: true },
-    { name: "Ubuntu Server", detail: "192.168.1.8 · ftp.elteunom.internal", has: ["Kea", "BIND", "nftables", "vsftpd"], adds: ["anònim", "límits"] },
-    { name: "Ubuntu Desktop", detail: "adreça per DHCP", has: ["ftp", "client gràfic"] },
+    { name: "Ubuntu Server", detail: "192.168.1.8, fixa", has: ["vsftpd"], adds: ["anònim", "límits"] },
+    { name: "Ubuntu Desktop", detail: "192.168.1.20, fixa", has: ["ftp", "client gràfic"] },
   ]}
   links={["puigcastellar1", "personal1 · 192.168.1.0/24"]}
-  caption="En gris, el que ja tens del RA2 i de l'A3.1. En blau, el que afegeixes en aquesta activitat."
+  caption="En gris, el que ja tens de l'A3.1. En blau, el que afegeixes en aquesta activitat."
 />
 
 | Màquina | Targetes | Paper |
 |---|---|---|
-| Ubuntu **Server** | puigcastellar1 + personal1 | DHCP, DNS, porta d'enllaç i FTP |
-| Ubuntu **Desktop** | només personal1 | Client, sense configurar res a mà |
+| Ubuntu **Server** | puigcastellar1 + personal1 | `192.168.1.8/24` fixa a `personal1`. Servidor FTP |
+| Ubuntu **Desktop** | només personal1 | `192.168.1.20/24` fixa. Client |
 
-Parteix del servidor de l'[A3.1](../a3-1-servidor-ftp/). Si ja no el tens, torna'l a muntar amb el teu document al davant. El client ha de ser d'escriptori: part de les comprovacions es fan amb un client gràfic. Totes les proves es fan des del client per `ftp.elteunom.internal`.
-
-<Callout kind="nota">
-
-**Si el teu DNS no funciona**, no et quedis encallat: fes l'activitat amb la IP, `ftp 192.168.1.8`, i deixa'n constància al document. Perds les comprovacions del nom, no la resta.
-
-</Callout>
+Parteix del servidor de l'[A3.1](../a3-1-servidor-ftp/). Si ja no el tens, torna'l a muntar amb el teu document al davant. El client ha de ser d'escriptori: part de les comprovacions es fan amb un client gràfic. Totes les proves es fan des del client per la IP, `ftp 192.168.1.8`.
 
 ## Què has de fer
 
