@@ -33,20 +33,10 @@ Herramientas (`/herramientas/`, utilidades en el navegador; de momento IPCalc).
   privado; después se revisa a mano.
 - `src/content/blog/AAAA-MM-DD-slug.md`: `title`, `date`, `tag` (una sola), `image` e
   `imageAlt` opcionales (imagen en `src/content/blog/img/`). La URL es `/blog/<nombre del fichero>/`.
-- Componentes MDX de los RA: `Callout` (recordatori, bones pràctiques, nota), `Flow`
-  (secuencias como DORA), `Quiz` + `Question` (autoevaluación, solo en teoría).
-  Diagramas (HTML + CSS, sin JS, legibles a 320 px): `Sequence` (diálogo cliente-servidor con
-  flechas), `Topologia` (cadena de máquinas, con servicios previos y nuevos), `FtpModes`
-  (actiu/passiu con pestañas CSS) `Chroot` (disco real frente a lo que ve el usuario), `QuiEntra` (local, anònim
-  o denegat), `Limits` (límites de vsftpd), `XifratCompara` (FTP vs FTPS vs SFTP: puertos, capas,
-  qué ve una captura) y `DiagnosticFtp` (escalera de diagnóstico, de la red al canal de datos).
-  Teoría en formato visual (T1.x a T4.x); los interactivos llevan JS y sin él el contenido sigue legible:
-  - Común: `Idea` (idea clave bajo el título).
-  - RA1: `Dora`, `Mascara` y `Paquet` (interactivos), `QuatreDades`, `Concessio`, `TresManeres`, `Avaria`, `DuesAdreces`, `RangXarxa`, `Capes`, `Pistes`.
-  - RA2: `CamiConsulta`, `ArbreDns` y `SerialProva` (interactivos), `CanviTtl`, `DosPapers`, `DuesZones`, `PuntFinal`, `ZonaAnatomia` (misma zona que la G2.1), `PistesDns`.
-  - RA3: `CapturaFtp`, `CodisFtp`, `TextBinari`, `RegistreFtp`, `TriaXifrat`, `PistesFtp`.
-  - RA4: los `Correu*` (viaje, papeles, puertos, TLS, alias, relay…); `CorreuTaula` envuelve tablas pequeñas y `CorreuCasos` son las averías.
-  - Averías: antes de crear otro componente de pistas, reutiliza `Pistes`, `PistesDns`, `PistesFtp` o `CorreuCasos`.
+- Componentes MDX en `src/components/`; cada fichero explica arriba para qué sirve.
+  Antes de crear uno, mira si ya hay otro que valga: para averías, `Pistes`, `PistesDns`,
+  `PistesFtp` o `CorreuCasos`. `Quiz` + `Question` van solo en teoría.
+  Los diagramas se leen a 320 px y, si llevan JS, el contenido sigue legible sin él.
   Los bloques de código llevan título: ```` ```bash title="Terminal" ````.
   La salida de terminal con colores (`ip -c a`, `systemctl status`) va en ```` ```ansi ````
   con los códigos de escape reales (carácter ESC): `1;36` cian, `1;33` amarillo, `1;35` magenta,
