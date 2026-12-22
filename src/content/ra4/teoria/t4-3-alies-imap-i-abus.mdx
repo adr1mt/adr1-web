@@ -24,7 +24,7 @@ Un àlies és **una adreça sense bústia**: porta el correu a la d’un altre. 
 - Diferenciar un **àlies** d’un compte.
 - Explicar a quina bústia arriba el correu d’un àlies.
 - Explicar què és un **open relay** i com es tanca.
-- Interpretar la resposta `550 5.1.2 Relay not allowed.`
+- Interpretar la resposta `550 5.7.1 Relay not allowed.`
 
 ## Un àlies és un indicador
 
@@ -67,7 +67,7 @@ La prova parla amb el servidor pel port 25 **sense identificar-se** i li demana 
 
 ```python title="Script Python · comprovació"
 import smtplib
-s = smtplib.SMTP("mail.puigcastellar.internal", 25, timeout=10)
+s = smtplib.SMTP("mail.puigcastellar.internal", 25, timeout=60)
 s.ehlo()
 s.mail("random@puigcastellar.internal")
 print(s.rcpt("victim@gmail.com"))
@@ -76,7 +76,7 @@ print(s.rcpt("victim@gmail.com"))
 La resposta ha de ser aquesta:
 
 ```text title="Sortida"
-(550, b'5.1.2 Relay not allowed.')
+(550, b'5.7.1 Relay not allowed.')
 ```
 
 **Dir que ets de casa no val de res.** El remitent és del domini propi, però ningú s’ha identificat. Repeteix la prova cada cop que toquis l’autenticació SMTP.
@@ -102,7 +102,7 @@ La resposta ha de ser aquesta:
 <Quiz>
   <Question id="t4-3-alies-vs-compte" type="single" statement="Què és un àlies de correu, a diferència d'un compte?" explanation="Un àlies redirigeix una adreça cap a una destinació; no és necessàriament un compte amb credencials." options={[["Una adreça sense bústia pròpia que reenvia a una altra", true], ["Un compte amb una contrasenya diferent", false], ["Una llista amb subscripcions obertes", false], ["Un servidor DNS addicional", false]]} />
   <Question id="t4-3-bustia-alies" type="single" statement="Un client connecta per IMAP per llegir el correu de <code>suport@</code>. On el llegeix realment?" explanation="Els missatges arriben a la bústia de destinació de l’àlies, que és la que cal consultar." options={[["A la bústia pròpia de <code>suport@</code>", false], ["A la bústia del compte real al qual apunta l'àlies", true], ["Als logs del servidor", false], ["No es pot llegir per IMAP un àlies", false]]} />
-  <Question id="t4-3-relay" type="single" statement="Un client sense autenticar-se intenta enviar correu a un domini extern. Què ha de respondre el servidor?" explanation="Rebre correu extern per a un compte local és legítim; retransmetre cap a fora sense autorització és relay obert." options={[["<code>250 2.0.0 Ok</code>", false], ["<code>550 5.1.2 Relay not allowed.</code>", true], ["<code>421 Service unavailable</code>", false], ["El correu s'envia igualment", false]]} />
+  <Question id="t4-3-relay" type="single" statement="Un client sense autenticar-se intenta enviar correu a un domini extern. Què ha de respondre el servidor?" explanation="Rebre correu extern per a un compte local és legítim; retransmetre cap a fora sense autorització és relay obert." options={[["<code>250 2.0.0 Ok</code>", false], ["<code>550 5.7.1 Relay not allowed.</code>", true], ["<code>421 Service unavailable</code>", false], ["El correu s'envia igualment", false]]} />
   <Question id="t4-3-imap-port" type="single" statement="Amb quin port i quin compte llegeixes el correu que ha arribat a un àlies?" explanation="IMAPS al 993 utilitza TLS des de l’inici de la sessió de recollida." options={[["Pel 993, amb l'adreça de l'àlies", false], ["Pel 993, amb el compte real al qual apunta l'àlies", true], ["Pel 25, amb el compte d'administrador", false], ["Pel 8080, des de la consola web", false]]} />
 </Quiz>
 

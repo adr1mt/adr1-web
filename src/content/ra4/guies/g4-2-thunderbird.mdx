@@ -32,7 +32,7 @@ Documentació oficial: [support.mozilla.org](https://support.mozilla.org/product
    sudo apt install -y thunderbird
    ```
 
-3. **Introdueix el compte** a la pantalla d'alta: nom que vols que es vegi, adreça completa (`anna@puigcastellar.internal`) i contrasenya. Thunderbird intentarà endevinar la configuració i **no ho aconseguirà**: el domini és intern i no publica cap autoconfiguració. Clica **Configura manualment**.
+3. **Introdueix el compte** a la pantalla d'alta: el nom que vols que es vegi i l’adreça completa (`anna@puigcastellar.internal`). Thunderbird buscarà la configuració i es pot quedar encallat, perquè no confia en el certificat del servidor. Clica **Cancel**, després **Manual configuration** i tria **IMAP**.
 
 4. **Omple els dos blocs** amb aquests valors, els ports que obre Stalwart de sèrie:
 
@@ -47,7 +47,12 @@ Documentació oficial: [support.mozilla.org](https://support.mozilla.org/product
 
    L'usuari és l'adreça completa, no només el que va davant de l'arrova.
 
-5. **Accepta l'excepció del certificat.** En clicar Fet, Thunderbird avisa que no coneix qui ha signat el certificat: és l'autofirmat que genera Stalwart. Confirma l'excepció de seguretat per als dos servidors, l'entrant i el sortint.
+5. **Crea el compte amb «Advanced configuration».** El botó de connectar falla («failed to find the settings») perquè el certificat és autofirmat. **Advanced configuration → OK** crea el compte igualment, amb els valors que has posat.
+
+6. **Accepta l’excepció del certificat**, una per servidor:
+
+   - **Entrant**: clica la safata d’entrada i, després, el triangle vermell del costat del compte. **Confirm Security Exception**, i escriu la contrasenya.
+   - **Sortint**: surt en enviar el primer correu. Confirma-la i torna a clicar **Send**.
 
 ## Com saber que el compte funciona
 
@@ -59,7 +64,7 @@ Documentació oficial: [support.mozilla.org](https://support.mozilla.org/product
 
 <Callout kind="bones pràctiques">
 
-- **Configuració manual** en un servidor propi: la detecció automàtica busca registres que la teva xarxa interna no publica.
+- **Configuració manual** en un servidor propi: la detecció automàtica no confia en un certificat autofirmat.
 - **465 i 993, tots dos amb SSL/TLS**: si el client et proposa STARTTLS, l'estàs apuntant al port equivocat.
 - **L'usuari és l'adreça sencera**, amb el domini, no només la part de davant de l'arrova.
 - **L'excepció de certificat és de laboratori**: en producció el certificat el signa una autoritat i el client no pregunta res.
@@ -76,15 +81,21 @@ Documentació oficial: [support.mozilla.org](https://support.mozilla.org/product
 
 ### La configuració automàtica no acaba mai o proposa ports estranys
 
-**Causa** Thunderbird busca l'autoconfiguració del domini, que en un domini intern no existeix.
+**Causa** Thunderbird demana la configuració al servidor, però no confia en el seu certificat autofirmat.
 
-**Solució** No l'esperis: clica «Configura manualment» i posa els valors de la taula.
+**Solució** No l'esperis: clica «Cancel» i «Manual configuration», i posa els valors de la taula. En afegir un segon compte, sovint ja la troba sola.
 
 ### L'enviament falla però la lectura funciona
 
-**Causa** El servidor de sortida ha quedat amb el 587 i STARTTLS, els valors que Thunderbird proposa per defecte.
+**Causa** Falta acceptar l’excepció del servidor de sortida, o ha quedat amb el 587 i STARTTLS.
 
-**Solució** Canvia'l a 465 amb SSL/TLS a la configuració del servidor de sortida.
+**Solució** Accepta l’excepció que surt en enviar i torna a clicar Send. Revisa també que el servidor de sortida sigui el 465 amb SSL/TLS.
+
+### Torna a avisar del certificat, i ja l’havia acceptat
+
+**Causa** Stalwart crea un certificat autofirmat nou cada cop que arrenca.
+
+**Solució** Tanca i torna a obrir Thunderbird, i accepta l’excepció una altra vegada.
 
 ### Torna a demanar la contrasenya sense parar
 
@@ -96,6 +107,6 @@ Documentació oficial: [support.mozilla.org](https://support.mozilla.org/product
 
 - Entrant: **IMAP, 993, SSL/TLS**. Sortint: **SMTP, 465, SSL/TLS**.
 - Usuari: sempre l'**adreça sencera**; autenticació, contrasenya normal.
-- Configuració **manual**: en un domini intern no hi ha autoconfiguració.
-- El certificat autofirmat demana una **excepció**, una per servidor.
+- Configuració **manual**, i el compte es crea amb **Advanced configuration**.
+- El certificat autofirmat demana una **excepció** per servidor, i una altra cada cop que Stalwart es reinicia.
 - Sense resolució del nom al client, no hi ha res a fer: primer `/etc/hosts` o el DNS.
