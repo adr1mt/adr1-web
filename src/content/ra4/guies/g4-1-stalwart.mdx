@@ -26,7 +26,7 @@ Documentació oficial: [github.com/stalwartlabs/stalwart](https://github.com/sta
 
    Crea l'usuari de sistema `stalwart`, instal·la el binari, escriu la unitat systemd i arrenca el servei en _bootstrap mode_.
 
-2. **Recupera la contrasenya temporal d’administrador.** Només es mostra al registre durant el bootstrap. Desa-la de manera segura i canvia-la en completar l’assistent. Si es perd, no esborris la configuració ni la base de dades: conserva una còpia de la VM i consulta la recuperació suportada per la versió instal·lada amb el professor.
+2. **Recupera la contrasenya temporal d’administrador.** Només es mostra al registre durant el bootstrap. Desa-la de manera segura i canvia-la en completar l’assistent. Si encara no has creat cap compte, comença amb una màquina nova. Si ja en tens, no esborris res i avisa el professor abans d’intervenir.
 
    ```bash title="Terminal"
    sudo journalctl -u stalwart -n 200 --no-pager \
@@ -51,7 +51,7 @@ Documentació oficial: [github.com/stalwartlabs/stalwart](https://github.com/sta
    sudo systemctl restart stalwart
    ```
 
-5. **Afegeix el nom a `/etc/hosts`**: sense DNS extern (al [RA4](../../) no es munta BIND), el nom es resol amb una línia manual. En un desplegament real seria el registre MX del [RA2](../../../ra2/). Al servidor:
+5. **Afegeix el nom a `/etc/hosts`**: mentre no hi hagi DNS, el nom es resol amb una línia manual. A l’[A4.2](../../activitats/a4-2-alies-i-abus/) els clients passaran a fer servir [un DNS propi](#publicar-el-servidor-al-dns). Al servidor:
 
    ```bash title="Terminal"
    echo "127.0.0.1 mail.puigcastellar.internal" | sudo tee -a /etc/hosts
@@ -86,6 +86,64 @@ Tot es fa des de la consola web, amb l'administrador que ha generat l'assistent.
    - Botó **Save**.
 
    L'àlies penja del compte de destí. Per passar-lo a una altra persona, s'esborra d'aquesta fitxa i s'afegeix a la seva.
+
+## Publicar el servidor al DNS
+
+Substitueix la línia de `/etc/hosts` dels clients per un servidor DNS propi, a la mateixa màquina que Stalwart. La posada a punt de BIND és a la [G2.1](../../../ra2/guies/g2-1-bind9/); aquí només hi ha la zona del correu.
+
+1. **Instal·la BIND i escriu les opcions** seguint «Muntar el resolutor» de la [G2.1](../../../ra2/guies/g2-1-bind9/): ha d’escoltar per `192.168.1.8` i només atendre `personal1`.
+
+2. **Declara la zona** a `/etc/bind/named.conf.local`:
+
+   ```text title="Configuració · BIND 9"
+   zone "puigcastellar.internal" {
+       type primary;
+       file "/etc/bind/zones/db.puigcastellar.internal";
+   };
+   ```
+
+3. **Crea la carpeta** `/etc/bind/zones/` i escriu-hi `db.puigcastellar.internal`:
+
+   ```text title="Configuració · BIND 9"
+   $TTL 600
+   @   IN  SOA mail.puigcastellar.internal. admin.puigcastellar.internal. (
+               2026122201 3600 1800 604800 600 )
+
+   @       IN  NS      mail.puigcastellar.internal.
+   @       IN  MX  10  mail.puigcastellar.internal.
+   mail    IN  A       192.168.1.8
+   ```
+
+   El registre **A** diu on és `mail`. El **MX** diu quin servidor rep el correu del domini, i apunta a un nom, mai a una IP.
+
+4. **Valida i reinicia:**
+
+   ```bash title="Terminal"
+   sudo named-checkzone puigcastellar.internal \
+     /etc/bind/zones/db.puigcastellar.internal
+   sudo named-checkconf
+   sudo systemctl restart named
+   ```
+
+5. **Comprova-ho des del client:**
+
+   ```bash title="Terminal"
+   dig @192.168.1.8 puigcastellar.internal MX +short
+   dig @192.168.1.8 mail.puigcastellar.internal +short
+   ```
+
+   Han de sortir el servidor de correu i la seva adreça:
+
+   ```text title="Sortida"
+   10 mail.puigcastellar.internal.
+   192.168.1.8
+   ```
+
+<Callout kind="nota">
+
+**Quan es fa servir el MX?** Entre comptes d’aquest servidor, el correu s’entrega sense consultar-lo. El necessiten els servidors d’altres dominis que t’escriuen. Thunderbird només necessita el registre A.
+
+</Callout>
 
 ## Comprovar que entrega i que es pot llegir
 
@@ -180,7 +238,7 @@ Dos scripts autònoms de Python, executats en processos nous al servidor mateix.
 
 **Causa** Només es mostra un cop als logs, i s'ha perdut o el bootstrap ja ha expirat.
 
-**Solució** No esborris l’estat: conté comptes i missatges. Anota la versió instal·lada i conserva una còpia de la VM abans d’intervenir. La recuperació s’ha de validar en una còpia, comprovant comptes i missatges abans i després; aquesta prova queda pendent del laboratori.
+**Solució** Si encara no has creat cap compte, comença amb una màquina nova. Si ja en tens, no esborris res i avisa el professor abans d’intervenir.
 
 ### Els canvis no es noten després de tocar la configuració
 

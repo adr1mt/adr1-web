@@ -1,7 +1,7 @@
 ---
 ref: A4.2
 title: "Bústia compartida i porta tancada"
-description: "Un àlies, accés remot amb Thunderbird i la prova que el servidor no és un colador."
+description: "Un DNS propi, un àlies, accés remot amb Thunderbird i la prova que el servidor no és un colador."
 ---
 
 import Callout from "../../../components/Callout.astro";
@@ -10,7 +10,7 @@ import Callout from "../../../components/Callout.astro";
 
 ### Abans de començar
 
-Teoria [T4.3](../../teoria/t4-3-alies-imap-i-abus/) (àlies, IMAP remot i tancar el relay obert). Tornes a muntar el servidor de zero amb la guia [G4.1](../../guies/g4-1-stalwart/), i configures el client amb la [G4.2](../../guies/g4-2-thunderbird/).
+Teoria [T4.3](../../teoria/t4-3-alies-imap-i-abus/) (àlies, IMAP remot i tancar el relay obert). Del RA2, la [T2.3](../../../ra2/teoria/t2-3-zones-i-registres/) (zones i registres) i la guia [G2.1](../../../ra2/guies/g2-1-bind9/) (BIND 9). Per al correu, les guies [G4.1](../../guies/g4-1-stalwart/) i [G4.2](../../guies/g4-2-thunderbird/).
 
 **Preparació del client:** comprova que disposa de les eines de la guia. Si cal instal·lar paquets, connecta’l temporalment a puigcastellar1; després retira aquesta targeta. Les proves finals es fan només a personal1, sense suposar encaminament al servidor.
 
@@ -19,20 +19,23 @@ Teoria [T4.3](../../teoria/t4-3-alies-imap-i-abus/) (àlies, IMAP remot i tancar
 | Ubuntu **Server** | puigcastellar1 + personal1 | `192.168.1.8/24` a personal1 |
 | Ubuntu **Desktop** | només personal1 | `192.168.1.100/24`, fixa |
 
-**Màquina nova** a isardVDI: torna a instal·lar Stalwart i a crear els comptes seguint el pas a pas de la [G4.1](../../guies/g4-1-stalwart/).
+**Reutilitza les dues màquines** de l’[A4.1](../../activitats/a4-1-servidor-de-correu/), amb Stalwart i els comptes funcionant. Comprova abans que encara es poden enviar un correu. Si no les tens o no van bé, crea’n de noves i munta el servidor amb la [G4.1](../../guies/g4-1-stalwart/).
 
 ## Què has de fer
 
-1. Muntar el servidor des de zero: domini, hostname i almenys dos comptes amb nom.
-2. Crear un àlies del tipus `suport@puigcastellar.internal` que entregui a un dels comptes reals.
-3. Instal·lar **Thunderbird** a la Desktop i configurar-lo amb els ports correctes per llegir la bústia en remot.
-4. Demostrar que un client **sense autenticar** no pot fer servir el servidor per reenviar correu cap a fora.
+1. Muntar un DNS amb **BIND** al mateix servidor, amb la zona `puigcastellar.internal`: un registre **A** per a `mail` i un **MX** per al domini.
+2. Fer que la Desktop pregunti al teu DNS i esborrar-ne la línia de `/etc/hosts` que vas posar a l’A4.1.
+3. Crear un àlies del tipus `suport@puigcastellar.internal` que entregui a un dels comptes reals.
+4. Configurar **Thunderbird** a la Desktop amb els ports correctes per llegir la bústia en remot. Si ja el tens de l’A4.1, comprova que ara troba el servidor pel DNS.
+5. Demostrar que un client **sense autenticar** no pot fer servir el servidor per reenviar correu cap a fora.
 
 ### On trobaràs ajuda
 
 | Què has de fer | On ho tens |
 |---|---|
-| Tornar a muntar el servidor i els comptes | Guia [G4.1](../../guies/g4-1-stalwart/), pas a pas |
+| Instal·lar i configurar BIND | Guia [G2.1](../../../ra2/guies/g2-1-bind9/), muntar el resolutor |
+| Crear la zona del correu | Guia [G4.1](../../guies/g4-1-stalwart/), publicar el servidor al DNS |
+| Fer que el client pregunti al teu DNS | Guia [G4.2](../../guies/g4-2-thunderbird/), primer pas |
 | Crear un àlies des de la consola web | Guia [G4.1](../../guies/g4-1-stalwart/), comptes i àlies |
 | Configurar Thunderbird amb IMAP remot | Guia [G4.2](../../guies/g4-2-thunderbird/), pas a pas |
 | Provar el relay sense autenticar | Teoria [T4.3](../../teoria/t4-3-alies-imap-i-abus/), observació |
@@ -56,11 +59,19 @@ La prova consisteix a connectar-se al port 25 **sense** identificar-se i intenta
 
 ## Com sabràs que ho has fet bé
 
+- Des del client, `dig puigcastellar.internal MX +short` respon `10 mail.puigcastellar.internal.`
+- El client troba `mail.puigcastellar.internal` sense cap línia a `/etc/hosts`.
 - Un correu enviat a `suport@puigcastellar.internal` arriba a la bústia del compte real al qual apunta l'àlies.
 - Thunderbird llegeix la bústia per IMAP al port 993 i envia pel 465, sense fitxers locals de correu.
 - L'intent de relay sense autenticar respon exactament `550 5.1.2 Relay not allowed.`, capturat com a evidència.
 
 ## Problemes
+
+### El client no troba el servidor des que fas servir DNS
+
+**Causa** El client no pregunta al teu servidor, o BIND no escolta per `192.168.1.8`.
+
+**Solució** `resolvectl status` al client diu a quin DNS pregunta. Si és correcte, revisa `listen-on` i l’ACL amb la guia [G2.1](../../../ra2/guies/g2-1-bind9/).
 
 ### L'àlies no entrega a ningú
 
@@ -82,7 +93,7 @@ La prova consisteix a connectar-se al port 25 **sense** identificar-se i intenta
 
 ## Què has d’entregar
 
-Un **document tècnic** amb l'àlies creat, una captura de Thunderbird mostrant el correu arribat i el text exacte de la resposta `550` a l'intent de relay.
+Un **document tècnic** amb el fitxer de zona, la resposta de `dig` al MX des del client, l'àlies creat, una captura de Thunderbird mostrant el correu arribat i el text exacte de la resposta `550` a l'intent de relay.
 
 Respon-hi també: **per què un open relay és un problema per a persones alienes al centre, i no només per a qui gestiona el servidor?**
 

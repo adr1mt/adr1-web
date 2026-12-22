@@ -23,6 +23,8 @@ Documentació oficial: [support.mozilla.org](https://support.mozilla.org/product
    echo "192.168.1.8 mail.puigcastellar.internal" | sudo tee -a /etc/hosts
    ```
 
+   **Si ja tens el DNS de la [G4.1](../../guies/g4-1-stalwart/#publicar-el-servidor-al-dns)** (A4.2), no facis servir `/etc/hosts`: esborra’n aquesta línia, perquè passa per davant del DNS, i posa `192.168.1.8` com a servidor DNS del client al Netplan ([G1.1](../../../ra1/guies/g1-1-netplan/)). Després, `getent hosts mail.puigcastellar.internal` ha de respondre `192.168.1.8`.
+
 2. **Instal·la Thunderbird** i obre'l:
 
    ```bash title="Terminal"
@@ -68,9 +70,9 @@ Documentació oficial: [support.mozilla.org](https://support.mozilla.org/product
 
 ### Thunderbird no troba el servidor
 
-**Causa** El nom no es resol des de la màquina client: falta la línia a `/etc/hosts` o hi porta la IP de loopback copiada del servidor.
+**Causa** El nom no es resol des de la màquina client: falta la línia a `/etc/hosts`, hi porta la IP de loopback copiada del servidor o, si fas servir DNS, el client no pregunta al teu servidor.
 
-**Solució** Hi ha d'anar la IP del servidor a la xarxa interna. Comprova-ho amb `ping mail.puigcastellar.internal`.
+**Solució** El nom ha de portar a la IP del servidor a la xarxa interna. Comprova-ho amb `ping mail.puigcastellar.internal`.
 
 ### La configuració automàtica no acaba mai o proposa ports estranys
 
@@ -96,4 +98,4 @@ Documentació oficial: [support.mozilla.org](https://support.mozilla.org/product
 - Usuari: sempre l'**adreça sencera**; autenticació, contrasenya normal.
 - Configuració **manual**: en un domini intern no hi ha autoconfiguració.
 - El certificat autofirmat demana una **excepció**, una per servidor.
-- Sense resolució del nom al client, no hi ha res a fer: primer `/etc/hosts`.
+- Sense resolució del nom al client, no hi ha res a fer: primer `/etc/hosts` o el DNS.
