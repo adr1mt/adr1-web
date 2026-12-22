@@ -2,57 +2,60 @@
 ref: T2.1
 title: "Noms i resolució al client"
 description: "Què passa dins del teu equip entre que escrius un nom i surt una adreça IP."
+minutes: 12
 ---
 
 import Callout from "../../../components/Callout.astro";
+import CamiConsulta from "../../../components/CamiConsulta.astro";
+import Idea from "../../../components/Idea.astro";
+import PistesDns from "../../../components/PistesDns.astro";
 import Question from "../../../components/Question.astro";
 import Quiz from "../../../components/Quiz.astro";
 
+<Idea>
+
+Tu escrius un nom, però la xarxa necessita una IP. El teu equip **la busca per ordre** i es queda amb la primera resposta.
+
+</Idea>
+
 ## Què sabràs fer en acabar
 
-- Explicar per què les xarxes treballen amb noms i no amb adreces.
-- Distingir els tres mecanismes de resolució: fitxer local, mDNS i DNS.
-- Saber en quin ordre consulta el teu equip cada mecanisme.
-- Fer servir `resolvectl`, `host` i `dig`.
-- Entendre què és la memòria cau i per què de vegades enganya.
+- Explicar per què fem servir noms i no adreces.
+- Seguir el camí d'una consulta: fitxer local, memòria cau i servidor DNS.
+- Mirar com resol el teu equip amb `resolvectl`, `host` i `dig`.
+- Dir per què la memòria cau de vegades enganya.
 
 ## El problema que resol el DNS
 
-Al [RA1](../../../ra1/) vas repartir adreces amb DHCP. Però ningú escriu `142.250.185.3` al navegador: escrivim **noms**. Algú ha de convertir el nom en adreça abans que la màquina pugui enviar cap paquet.
+Al [RA1](../../../ra1/) vas repartir adreces amb DHCP. Però ningú escriu `142.250.185.3` al navegador: escrivim **noms**. Tenen dos avantatges:
 
-Els noms tenen dos avantatges que les adreces no tenen:
+- **Es recorden.** `moodle.elpuig.xeill.net` contra una IP qualsevol.
+- **Sobreviuen als canvis.** Si el servidor canvia d'adreça, el nom continua sent el mateix.
 
-- Es recorden. `moodle.elpuig.xeill.net` contra una IP qualsevol.
-- Sobreviuen als canvis: si el servidor canvia d'adreça, el nom continua sent el mateix.
+Convertir un nom en una adreça es diu **resolució de noms**. El sistema que ho fa a Internet és el **DNS** (_Domain Name System_).
 
-Aquesta conversió es diu **resolució de noms**, i el sistema que la fa a Internet és el **DNS** (_Domain Name System_).
+## El camí d'una consulta
 
-## Tres mecanismes, i un ordre
+Tria un cas i mira fins on arriba la pregunta:
 
-El teu equip pot consultar un **fitxer local**, preguntar amb **mDNS** a la xarxa local o consultar un servidor **DNS**. La configuració determina què consulta.
+<CamiConsulta />
 
-| Mecanisme | On mira | Límit |
-|---|---|---|
-| **Fitxer local** | `/etc/hosts` | Només el que hi has escrit tu |
-| **mDNS** | Pregunta a crits a la xarxa local | Només noms acabats en `.local` |
-| **DNS** | Un servidor de noms | Cal tenir-ne un configurat |
+Aquest ordre surt de la línia `hosts:` de `/etc/nsswitch.conf`. Amb `hosts: files dns` es mira primer `/etc/hosts` i després el DNS. **Comprova quin ordre té la teva màquina**, perquè pot ser un altre.
 
-Les aplicacions que fan servir la resolució del sistema segueixen la línia `hosts:` de `/etc/nsswitch.conf`. Amb `hosts: files dns`, es consulta primer `/etc/hosts`; si hi ha una entrada coincident, es retorna la seva adreça sense consultar el DNS. **La prioritat depèn de l'ordre configurat**: comprova el de la teva màquina.
+Són, doncs, tres mecanismes, i cadascun té el seu límit:
+
+- **Fitxer local:** només sap el que hi has escrit tu.
+- **DNS:** cal tenir un servidor configurat.
+- **mDNS:** pregunta a tothom a la xarxa local, sense cap servidor, però només serveix per a noms acabats en `.local`.
 
 ## Qui pregunta de veritat: systemd-resolved
 
-A Ubuntu, les aplicacions no parlen amb el servidor DNS directament. Parlen amb un servei local, **systemd-resolved**, que escolta a l'adreça `127.0.0.53` i fa de intermediari.
+A Ubuntu, les aplicacions no parlen directament amb el servidor DNS. Parlen amb un servei del mateix equip, **systemd-resolved**, que escolta a `127.0.0.53`.
 
-Serveix per a dues coses:
+- **Té la memòria cau.** Si algú ha preguntat aquell nom fa poc, respon ell.
+- **Fa d'intermediari.** És un _stub_: no sap resoldre sol i reenvia la pregunta al servidor DNS que li han dit. Normalment, el que **ha donat el DHCP**.
 
-- **Memòria cau**: si algú ja ha preguntat aquell nom fa poc, respon a l'instant.
-- **Un sol punt**: si canvia el servidor DNS, les aplicacions no se n'assabenten.
-
-És un _stub_: no sap resoldre pel seu compte, només reenvia al servidor DNS que li han dit. I aquest servidor, en una xarxa normal, **l'hi ha donat el DHCP**.
-
-## El fitxer /etc/resolv.conf ja no és el que era
-
-Durant anys, el servidor DNS s'escrivia a mà a `/etc/resolv.conf`. Avui aquest fitxer el genera `systemd-resolved` i conté sempre el mateix:
+Per això `/etc/resolv.conf` no mostra el teu servidor DNS, sinó el servei local:
 
 ```text title="/etc/resolv.conf"
 # This file is managed by man:systemd-resolved(8).
@@ -61,24 +64,28 @@ options edns0 trust-ad
 search .
 ```
 
-Aquesta adreça no és el teu servidor DNS: és el servei local. Per veure el servidor de veritat cal preguntar-l'hi:
+Per veure el servidor de veritat, pregunta-l'hi:
 
 ```text title="Terminal"
 resolvectl dns
 Link 2 (enp1s0): 10.0.0.1
 ```
 
-**Editar `/etc/resolv.conf` a mà no serveix de res:** es torna a generar.
+<Callout kind="recordatori">
+
+**No editis `/etc/resolv.conf` a mà:** es torna a generar i perds el canvi. El DNS es configura al Netplan o arriba per DHCP.
+
+</Callout>
 
 ## El domini .local no és teu
 
-És molt habitual batejar la xarxa de casa o de l'aula com `empresa.local`. És una mala idea: el sufix **`.local` està reservat** per a mDNS, el mecanisme que fa que les impressores es trobin soles.
+És habitual batejar la xarxa de casa o de l'aula com `empresa.local`. És una mala idea: **`.local` està reservat per a mDNS**, el mecanisme que fa que les impressores es trobin soles.
 
-Conseqüència pràctica: quan preguntes per un nom acabat en `.local`, el sistema el pot enviar per mDNS i **no arribar mai al teu servidor DNS**. El símptoma és típic: el client rep bé la IP i el DNS, però no resol els teus noms.
+La pregunta pot anar per mDNS i **no arribar mai al teu servidor DNS**. El símptoma és típic: el client té bé la IP i el DNS, però no resol els teus noms.
 
-Per als dominis interns fes servir `.internal`, reservat oficialment per a ús privat des del 2024, o un subdomini d'un domini teu.
+Per als dominis interns fes servir **`.internal`**, reservat per a ús privat des del 2024, o un subdomini d'un domini teu.
 
-## Mirar com resol la teva màquina
+## Mira com resol la teva màquina
 
 Amb qualsevol Ubuntu connectat a la xarxa del centre:
 
@@ -96,7 +103,7 @@ Amb qualsevol Ubuntu connectat a la xarxa del centre:
    resolvectl query www.upc.edu
    ```
 
-   Mira si la resposta ve de `network` o de `cache`. La cau pot reduir el temps, però no garanteix que la segona consulta sigui més ràpida.
+   Mira si ve de `network` o de `cache`. La cau pot reduir el temps, però no garanteix que la segona consulta sigui més ràpida.
 
 3. **Consulta un servidor concret**, saltant-te el servei local:
 
@@ -105,21 +112,21 @@ Amb qualsevol Ubuntu connectat a la xarxa del centre:
    dig @9.9.9.9 www.upc.edu +short
    ```
 
-4. **Demana un tipus de registre** diferent de l'adreça:
+4. **Demana un altre tipus de registre:**
 
    ```bash title="Terminal"
    dig upc.edu MX +short      # servidors de correu
    dig upc.edu NS +short      # servidors de noms
    ```
 
-5. **Fes trampa amb `/etc/hosts`** per comprovar l'ordre de resolució:
+5. **Fes trampa amb `/etc/hosts`** per comprovar l'ordre:
 
    ```bash title="Terminal"
    echo "127.0.0.1 provaordre.test" | sudo tee -a /etc/hosts
    getent hosts provaordre.test
    ```
 
-   Esborra la línia quan ho hagis vist.
+   Esborra la línia quan ho hagis vist: `/etc/hosts` és per a proves, no per administrar una xarxa.
 
 <Callout kind="nota">
 
@@ -127,45 +134,25 @@ Amb qualsevol Ubuntu connectat a la xarxa del centre:
 
 </Callout>
 
-## Bones pràctiques
+## Cas pràctic: «Tinc xarxa, però el web no s'obre»
 
-<Callout kind="bones pràctiques">
+Fes `ping 9.9.9.9`. Si respon, la xarxa funciona i el que falla és el nom. Busca quin d'aquests és el teu cas:
 
-- **`/etc/hosts` és per a proves**, no per a administrar una xarxa. No escala i ningú se'n recorda.
-- **No editis `/etc/resolv.conf`**: el DNS es configura al Netplan o s'obté per DHCP.
-- **Comprova amb `dig @servidor`** quan sospitis de la memòria cau: així preguntes directament.
-- **Fes servir `.internal`** per als dominis interns, mai `.local`.
-- **Dos servidors DNS** als clients, sempre que puguis: si en cau un, la xarxa continua.
+<PistesDns items={[
+  { tone: "ko", clue: "Cap nom funciona", title: "No hi ha resolució de noms", text: "Potser no tens cap servidor DNS configurat o no respon.", look: "<code>resolvectl status</code>, i després <code>dig @aquellaIP</code> per veure si respon." },
+  { tone: "warn", clue: "Surt la IP antiga", title: "T’ha respost la memòria cau", text: "L’adreça ha canviat, però el teu equip guarda la resposta el temps que digui el TTL.", look: "<code>sudo resolvectl flush-caches</code>, i comprova-ho amb <code>dig</code> contra el servidor." },
+  { tone: "warn", clue: "Només va al teu equip", title: "Te’l resol /etc/hosts", text: "Hi ha una línia que només tens tu. A l’equip del costat no hi és.", look: "<code>getent hosts nom</code>. Treu la línia i posa el registre al servidor DNS." }
+]} />
 
-</Callout>
-
-## Problemes
-
-### `ping 9.9.9.9` va, però `ping www.upc.edu` no
-
-**Causa** La xarxa funciona; el que falla és la resolució de noms.
-
-**Solució** `resolvectl status`: mira si hi ha cap servidor DNS configurat i si respon amb `dig @aquellaIP`.
-
-### Has canviat una adreça i el nom encara apunta a l'antiga
-
-**Causa** Memòria cau. El teu equip guarda la resposta el temps que digui el TTL.
-
-**Solució** `sudo resolvectl flush-caches`, i comprova després amb `dig` contra el servidor.
-
-### Un nom es resol a la teva màquina i a la del costat no
-
-**Causa** Te'l resol una línia de `/etc/hosts` que només tens tu.
-
-**Solució** `getent hosts nom` i revisa el fitxer. Si hi és, treu-la i posa el registre al servidor DNS.
+Als clients, posa-hi **dos servidors DNS** sempre que puguis: si en cau un, la xarxa continua.
 
 ## Resum
 
-- Resoldre un nom és convertir-lo en adreça IP abans d'enviar res.
-- L'ordre el marca `/etc/nsswitch.conf`: amb `hosts: files dns`, **`/etc/hosts` té prioritat sobre el DNS**.
-- A Ubuntu qui pregunta és **systemd-resolved**, al `127.0.0.53`, amb memòria cau.
-- `/etc/resolv.conf` és generat: no s'edita.
-- `.local` està reservat per a mDNS; per a xarxes internes, `.internal`.
+- Resoldre un nom és convertir-lo en IP abans d'enviar res.
+- Amb `hosts: files dns`, **`/etc/hosts` va abans que el DNS**.
+- A Ubuntu pregunta **systemd-resolved**, al `127.0.0.53`, que té memòria cau.
+- `/etc/resolv.conf` no s'edita.
+- `.local` és de mDNS; per a xarxes internes, `.internal`.
 
 | Comanda | Per a què serveix |
 |---|---|
@@ -177,8 +164,6 @@ Amb qualsevol Ubuntu connectat a la xarxa del centre:
 | `dig @<servidor> <nom> [tipus]` | Consulta detallada, saltant-se la cau local |
 | `getent hosts <nom>` | Resoldre seguint l'ordre de `nsswitch` |
 
-**Següent:** a _[T2.2](../../teoria/t2-2-arbre-dns/) · L'arbre del DNS_ veuràs on va a parar la pregunta quan el servidor no en sap la resposta.
-
 ## Comprova el que has après
 
 <Quiz>
@@ -188,6 +173,10 @@ Amb qualsevol Ubuntu connectat a la xarxa del centre:
   <Question id="t2-1-local" type="single" statement="Per què no convé batejar la xarxa interna com <code>empresa.local</code>?" explanation="El sufix .local està associat a mDNS; els dominis interns del laboratori fan servir .internal." options={[["Perquè els noms curts no es poden resoldre", false], ["Perquè <code>.local</code> està reservat per a mDNS i la consulta pot no arribar al teu DNS", true], ["Perquè BIND no admet dominis inventats", false], ["Perquè cal pagar per registrar-lo", false]]} />
   <Question id="t2-1-eines" type="multi" statement="Selecciona totes les afirmacions certes" explanation="dig amb @ consulta aquell DNS directament; la resolució d’una aplicació pot seguir NSS i dades locals." options={[["<code>dig @9.9.9.9 nom</code> pregunta directament a aquell servidor.", true], ["La memòria cau pot fer que vegis una adreça antiga.", true], ["systemd-resolved pot obtenir qualsevol nom públic nou sense cap font DNS ni dades locals.", false], ["El servidor DNS del client sol arribar per DHCP.", true], ["<code>/etc/hosts</code> és la manera recomanada de gestionar els noms d'una empresa.", false]]} />
 </Quiz>
+
+## On ho faràs servir
+
+A l'[A2.1 · El client davant dels noms](../../activitats/a2-1-client-dns/) investigaràs com resol una màquina de veritat i ho justificaràs amb la sortida de cada comanda.
 
 ## Al currículum
 

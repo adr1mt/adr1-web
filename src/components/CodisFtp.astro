@@ -1,0 +1,35 @@
+---
+// FTP reply codes read by their first digit, the only part worth remembering.
+const codes = [
+  { n: '2', tone: 'ok', name: 'Fet', text: 'L’ordre ha anat bé.', eg: '230 Login successful' },
+  { n: '3', tone: 'info', name: 'Falta un pas', text: 'El servidor espera alguna cosa més de tu.', eg: '331 Specify the password' },
+  { n: '4', tone: 'warn', name: 'Error temporal', text: 'Torna-ho a provar.', eg: '421 Timeout' },
+  { n: '5', tone: 'ko', name: 'Error definitiu', text: 'Repetir-ho no serveix: has de canviar alguna cosa.', eg: '530 Login incorrect' },
+];
+---
+
+<ul class="codis">
+  {codes.map((c) => (
+    <li class={c.tone}>
+      <span class="digit">{c.n}<span class="rest">xx</span></span>
+      <span class="body"><b>{c.name}</b><span>{c.text}</span><code>{c.eg}</code></span>
+    </li>
+  ))}
+</ul>
+
+<style>
+  .codis { list-style: none; margin: 1.5rem 0; padding: 0; display: grid; gap: 0.75rem; }
+  .codis li {
+    display: grid; grid-template-columns: 4.5rem minmax(0, 1fr); gap: 0.75rem; align-items: center;
+    margin: 0; padding: 0.875rem 1rem; border-radius: 0.75rem; background: var(--soft);
+  }
+  .codis .ok { --soft: var(--ok-soft); --tone: var(--ok); }
+  .codis .info { --soft: var(--accent-soft); --tone: var(--accent-high); }
+  .codis .warn { --soft: var(--warn-soft); --tone: var(--warn); }
+  .codis .ko { --soft: var(--ko-soft); --tone: var(--ko); }
+  .codis .digit { font: 700 2.25rem/1 var(--font-mono); color: var(--tone); white-space: nowrap; }
+  .codis .rest { font-size: 1.125rem; font-weight: 400; }
+  .codis .body { display: grid; gap: 0.125rem; font-size: 0.9375rem; line-height: 1.45; }
+  .codis code { padding: 0; background: none; font-size: 0.8125rem; color: var(--muted); overflow-wrap: anywhere; }
+  @media (min-width: 48rem) { .codis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+</style>

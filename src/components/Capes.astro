@@ -1,0 +1,27 @@
+---
+// Layered diagnosis from the client outwards. The first check that fails is the answer.
+---
+
+<ol class="capes">
+  <li><code>ip -c route</code><b>Té porta d’enllaç?</b><span>Si no: revisa què ha rebut per DHCP.</span></li>
+  <li><code>ping 192.168.1.1</code><b>Arriba al servidor?</b><span>Si no: revisa la xarxa interna.</span></li>
+  <li><code>ping 9.9.9.9</code><b>Arriba a una IP d’Internet?</b><span>Si no: falta l’encaminament o el NAT.</span></li>
+  <li><code>ping www.upc.edu</code><b>Resol un nom?</b><span>Si no: revisa el DNS que ha rebut el client. Això és RA2.</span></li>
+</ol>
+
+<style>
+  .capes { list-style: none; counter-reset: capa; margin: 1.5rem 0; padding: 0; }
+  .capes li {
+    counter-increment: capa; position: relative; display: grid; gap: 0.125rem; margin: 0; padding: 0 0 1.5rem 3rem;
+    font-size: 0.9375rem; line-height: 1.5;
+  }
+  .capes li:last-child { padding-bottom: 0; }
+  .capes li::before {
+    content: counter(capa); position: absolute; z-index: 1; left: 0; top: 0; display: grid; place-items: center;
+    width: 2rem; height: 2rem; border-radius: 50%; font-weight: 700; color: var(--bg); background: var(--accent);
+  }
+  .capes li:not(:last-child)::after { content: ''; position: absolute; left: calc(1rem - 1px); top: 1rem; bottom: -1rem; border-left: 2px solid var(--accent); }
+  .capes code { justify-self: start; }
+  .capes b { font-size: 1rem; }
+  .capes span { color: var(--muted); }
+</style>

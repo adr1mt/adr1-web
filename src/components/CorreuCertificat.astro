@@ -1,0 +1,21 @@
+---
+// What a certificate gives you: encryption and identity are two different answers.
+---
+
+<table class="cert">
+  <thead><tr><td></td><th scope="col">Autofirmat</th><th scope="col">Signat per una autoritat</th></tr></thead>
+  <tbody>
+    <tr><th scope="row">Xifra la connexió?</th><td class="ok">Sí</td><td class="ok">Sí</td></tr>
+    <tr><th scope="row">Demostra qui és el servidor?</th><td class="ko">No</td><td class="ok">Sí</td></tr>
+    <tr><th scope="row">Què fa el client?</th><td>Avisa i demana una excepció</td><td>Es connecta sense avisar</td></tr>
+    <tr><th scope="row">On es fa servir?</th><td>Al laboratori</td><td>En producció</td></tr>
+  </tbody>
+</table>
+
+<style>
+  .cert { display: table; width: 100%; table-layout: fixed; margin: 1.5rem 0; font-size: 0.9375rem; line-height: 1.4; }
+  .cert :is(th, td) { padding: 0.625rem 0.5rem; border-width: 0 0 1px; overflow-wrap: break-word; }
+  .cert .ok, .cert .ko { font-weight: 700; font-size: 1.0625rem; color: var(--ok); background: var(--ok-soft); }
+  .cert .ko { color: var(--ko); background: var(--ko-soft); }
+  @media (min-width: 30rem) { .cert :is(th, td) { padding: 0.75rem 1rem; } }
+</style>

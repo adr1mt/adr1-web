@@ -1,0 +1,50 @@
+---
+// Fault-finding cards for the RA3 theory pages: the symptom the student sees,
+// what it means and what to do. `main` marks the card that solves the case told above.
+// `sign`, `text` and `look` are trusted HTML (may contain <code>).
+interface Item {
+  sign: string;
+  where?: string;
+  cause: string;
+  text?: string;
+  look: string;
+  main?: boolean;
+}
+interface Props {
+  items: Item[];
+  /** Word before the last line: «Fes:», «Mira:»… */
+  verb?: string;
+  /** Numbered when the order matters (steps of a session). */
+  ordered?: boolean;
+}
+const { items, verb = 'Fes', ordered = false } = Astro.props;
+const List = ordered ? 'ol' : 'ul';
+---
+
+<List class="pistes">
+  {items.map((it, i) => (
+    <li class:list={{ main: it.main }}>
+      {it.where && <span class="where">{ordered ? `${i + 1}. ` : ''}{it.where}</span>}
+      <span class="sign" set:html={it.sign} />
+      <b class="cause">{it.cause}</b>
+      {it.text && <span set:html={it.text} />}
+      <span class="look"><strong>{verb}:</strong> <Fragment set:html={it.look} /></span>
+    </li>
+  ))}
+</List>
+
+<style>
+  .pistes { list-style: none; margin: 1.5rem 0; padding: 0; display: grid; gap: 0.75rem; }
+  .pistes li {
+    --soft: var(--bg-soft); --tone: var(--accent-high);
+    display: flex; flex-direction: column; gap: 0.375rem; min-width: 0; margin: 0; padding: 1rem 1.125rem;
+    border-radius: 0.75rem; background: var(--soft); font-size: 0.9375rem; line-height: 1.45;
+  }
+  .pistes .main { --soft: var(--ko-soft); --tone: var(--ko); }
+  .pistes .where { font-size: 0.875rem; }
+  .pistes .sign { font-weight: 700; font-size: 1.0625rem; color: var(--tone); overflow-wrap: anywhere; }
+  .pistes .sign :global(code) { color: inherit; padding: 0; background: none; font: 700 1rem/1.4 var(--font-mono); }
+  .pistes .look { margin-top: auto; padding-top: 0.375rem; }
+  .pistes :global(code) { background: var(--bg); overflow-wrap: anywhere; }
+  @media (min-width: 48rem) { .pistes { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+</style>

@@ -1,0 +1,101 @@
+---
+ref: A4.1
+title: "El correu intern del centre"
+description: "Munta un servidor de correu propi i demostra que dos comptes es poden escriure."
+---
+
+import Callout from "../../../components/Callout.astro";
+
+## Amb què treballaràs
+
+### Abans de començar
+
+Teories [T4.1](../../teoria/t4-1-com-viatja-un-correu/) (actors i protocols del correu) i [T4.2](../../teoria/t4-2-servidor-de-correu/) (com és per dins un servidor de correu). Les guies [G4.1](../../guies/g4-1-stalwart/) i [G4.2](../../guies/g4-2-thunderbird/) són el manual que consultaràs mentre treballes.
+
+**Preparació del client:** comprova que disposa de les eines de la guia. Si cal instal·lar paquets, connecta’l temporalment a puigcastellar1; després retira aquesta targeta. Les proves finals es fan només a personal1, sense suposar encaminament al servidor.
+
+| Màquina | Targetes | Adreça |
+|---|---|---|
+| Ubuntu **Server** | puigcastellar1 + personal1 | `192.168.1.8/24` a personal1 |
+| Ubuntu **Desktop** | només personal1 | `192.168.1.100/24`, fixa |
+
+Pots partir d’una **còpia de la base preparada a [A1.1](../../../ra1/activitats/a1-1-posada-a-punt/)** o d’una màquina nova a isardVDI. Comprova que no hi hagi serveis ni regles de xarxa de pràctiques anteriors i adapta les targetes i adreces a aquest escenari. Comprova també que Stalwart encara no estigui instal·lat. El servidor Stalwart va a la màquina Server; el client de correu, a la Desktop.
+
+## Què has de fer
+
+1. Instal·lar Stalwart al servidor amb el domini `puigcastellar.internal` i el hostname `mail.puigcastellar.internal`.
+2. Completar l'assistent inicial i recuperar la contrasenya de _bootstrap_ quan et la demani.
+3. Crear **dos comptes** amb noms triats per tu: no facis servir `anna` ni `bruno`, que són els de la teoria.
+4. Deixar el servei arrencant sol després d'un reinici de la màquina.
+5. Configurar un client de correu a la Desktop i enviar un missatge d'un compte a l'altre, i llegir-lo des del client.
+
+### On trobaràs ajuda
+
+| Què has de fer | On ho tens |
+|---|---|
+| Instal·lar el servidor i completar l'assistent | Guia [G4.1](../../guies/g4-1-stalwart/), pas a pas |
+| Recuperar la contrasenya de bootstrap | Guia [G4.1](../../guies/g4-1-stalwart/), pas a pas i problemes |
+| Crear comptes des de la consola web | Guia [G4.1](../../guies/g4-1-stalwart/), comptes i àlies |
+| Resoldre el nom sense DNS extern | Guia [G4.1](../../guies/g4-1-stalwart/) (servidor) i [G4.2](../../guies/g4-2-thunderbird/) (client) |
+| Configurar el client de correu | Guia [G4.2](../../guies/g4-2-thunderbird/), pas a pas |
+| Per què cada port, i no un altre | Teories [T4.1](../../teoria/t4-1-com-viatja-un-correu/) i [T4.2](../../teoria/t4-2-servidor-de-correu/) |
+
+## La contrasenya de bootstrap només surt un cop
+
+<Callout kind="recordatori">
+
+En arrencar per primera vegada, Stalwart genera una contrasenya d'administrador temporal i la mostra **només un cop**, als registres del servei. Desa-la de manera segura abans de completar l’assistent.
+
+Si això et passa, no és cap error: la guia [G4.1](../../guies/g4-1-stalwart/) indica com conservar l’estat i consultar la recuperació amb el professor.
+
+</Callout>
+
+## Aquí no hi ha fitxers de configuració per editar
+
+Consulta [G4.1](../../guies/g4-1-stalwart/) per obrir la consola web, crear comptes i aplicar canvis. La IP externa del servidor es consulta amb `ip -brief a`.
+
+## Com sabràs que ho has fet bé
+
+- El servei apareix actiu: `systemctl status stalwart` mostra `active (running)`.
+- Els ports de correu escolten: `ss -tlnp` mostra el 25, el 465 i el 993 en `LISTEN`.
+- El servei segueix actiu després de `sudo reboot`, sense tornar a executar l'assistent.
+- Un correu enviat des d'un compte apareix llegit a la bústia de l'altre, des del client de correu.
+
+## Problemes
+
+### Has perdut la contrasenya de bootstrap
+
+**Causa** Només es mostra un cop als registres i no l'has copiada.
+
+**Solució** No esborris la configuració ni les bústies. Conserva una còpia de la VM i consulta la recuperació amb el professor, tal com indica la guia [G4.1](../../guies/g4-1-stalwart/).
+
+### El client no troba `mail.puigcastellar.internal`
+
+**Causa** No hi ha DNS extern per a aquest domini i falta la línia corresponent a `/etc/hosts` de la màquina que el consulta.
+
+**Solució** Afegeix-hi el nom amb la IP del servidor, a totes dues màquines si cal.
+
+### El client de correu es queixa del certificat
+
+**Causa** Stalwart genera un certificat **autofirmat**, no signat per cap autoritat coneguda.
+
+**Solució** Accepta l'excepció de seguretat: en producció seria un certificat de debò.
+
+## Què has d’entregar
+
+Un **document tècnic** amb el domini i els noms de compte triats, la sortida de `ss -tlnp` i de `systemctl status stalwart`, i una captura del correu llegit des del client.
+
+Respon-hi també: **per què un sol servei pot fer de MTA i de MDA alhora, mentre que Postfix i Dovecot són programes separats? Quin avantatge i quin risc hi veus en tenir-ho tot en un sol servei?**
+
+## Al currículum
+
+<details class="fold">
+<summary>Mostra els criteris</summary>
+
+**CA 4.2** Instal·la un servidor de correu electrònic.
+
+**CA 4.3** Crea comptes d'usuari i en verifica l'accés.
+
+**CA 4.7** Utilitza clients de correu electrònic per enviar i rebre correu.
+
+</details>

@@ -1,0 +1,40 @@
+---
+// "No Internet" case: what the client's IP tells you and where to look next.
+---
+
+<ol class="avaria">
+  <li class="ko">
+    <code>169.254.x.x</code><span class="alt">o cap IP</span>
+    <b>Cap servidor DHCP li ha respost</b>
+    <span>Si surt 169.254, l’equip se l’ha posada sol: és una IP d’enllaç local.</span>
+    <span class="look"><strong>Mira:</strong> el servidor DHCP està engegat? Són a la mateixa xarxa?</span>
+  </li>
+  <li class="warn">
+    <code>192.168.0.23</code><span class="alt">no és del teu rang</span>
+    <b>Potser ha respost un DHCP furtiu</b>
+    <span>És un servidor no autoritzat, com un router de casa connectat a l’aula.</span>
+    <span class="look"><strong>Mira:</strong> la porta d’enllaç és la teva?</span>
+  </li>
+  <li class="ok">
+    <code>192.168.1.50</code><span class="alt">és del teu rang</span>
+    <b>El DHCP ha fet la seva feina</b>
+    <span>El problema és en un altre lloc.</span>
+    <span class="look"><strong>Mira:</strong> la porta d’enllaç, el NAT i el DNS.</span>
+  </li>
+</ol>
+
+<style>
+  .avaria { list-style: none; margin: 1.5rem 0; padding: 0; display: grid; gap: 0.75rem; }
+  .avaria li {
+    display: flex; flex-direction: column; gap: 0.375rem; margin: 0; padding: 1rem 1.125rem;
+    border-radius: 0.75rem; background: var(--soft); font-size: 0.9375rem; line-height: 1.45;
+  }
+  .avaria .ko { --soft: var(--ko-soft); --tone: var(--ko); }
+  .avaria .warn { --soft: var(--warn-soft); --tone: var(--warn); }
+  .avaria .ok { --soft: var(--ok-soft); --tone: var(--ok); }
+  .avaria li > code { padding: 0; background: none; font: 700 1.0625rem/1.4 var(--font-mono); color: var(--tone); }
+  .avaria .alt { margin-top: -0.375rem; color: var(--muted); }
+  .avaria b { font-size: 1rem; }
+  .avaria .look { margin-top: auto; padding-top: 0.375rem; }
+  @media (min-width: 48rem) { .avaria { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+</style>

@@ -2,32 +2,36 @@
 ref: T3.3
 title: "FTPS i SFTP"
 description: "Dues maneres de xifrar, i per què no són la mateixa cosa."
+minutes: 11
 draft: true
 ---
 
 import Callout from "../../../components/Callout.astro";
+import CapturaFtp from "../../../components/CapturaFtp.astro";
+import Idea from "../../../components/Idea.astro";
+import PistesFtp from "../../../components/PistesFtp.astro";
 import Sequence from "../../../components/Sequence.astro";
+import TriaXifrat from "../../../components/TriaXifrat.astro";
 import XifratCompara from "../../../components/XifratCompara.astro";
 import Question from "../../../components/Question.astro";
 import Quiz from "../../../components/Quiz.astro";
 
+<Idea>
+
+**FTPS** és l'FTP de sempre dins de TLS. **SFTP** no és FTP: va dins de SSH.
+
+</Idea>
+
 ## Què sabràs fer en acabar
 
-- Distingir **FTP**, **FTPS** i **SFTP**, i saber quin és quin.
-- Veure amb un capturador que l'FTP en clar ensenya la contrasenya.
+- Distingir **FTP**, **FTPS** i **SFTP**.
+- Dir què pot llegir algú que captura el trànsit en cada cas.
 - Explicar per què activar el TLS no n'obliga l'ús.
-- Muntar **SFTP** engabiat amb OpenSSH, sense instal·lar res.
-- Provar-ho amb clients de línia d'ordres i gràfics.
+- Triar el protocol adequat per a cada situació.
 
 ## Tres noms que sonen igual
 
-La confusió és universal i val la pena aclarir-la d'entrada: **SFTP no és FTP amb una _s_**. No comparteixen ni protocol ni servidor.
-
-|  | Què és | Port | Servei |
-|---|---|---|---|
-| FTP | El protocol de sempre, en clar | 21 | Un servidor FTP |
-| FTPS | El mateix FTP dins d'una capa TLS | 21 | El mateix servidor FTP |
-| SFTP | Un subsistema de SSH | 22 | `ssh` |
+**SFTP no és FTP amb una _s_.** No comparteixen ni protocol ni servidor: FTP i FTPS els dona el servidor FTP, i SFTP el dona `ssh`.
 
 <XifratCompara
   items={[
@@ -73,11 +77,30 @@ La confusió és universal i val la pena aclarir-la d'entrada: **SFTP no és FTP
   caption="En vermell, el que es llegeix tal qual en una captura. En blau, el que viatja xifrat. Les capes es llegeixen de dalt a baix: l'aplicació viatja dins de la capa que xifra."
 />
 
-FTPS conserva els dos canals i totes les seves complicacions. SFTP no en té cap: viatja per la mateixa connexió SSH que ja fas servir per administrar la màquina.
+FTPS conserva els dos canals de l'FTP i totes les seves complicacions. SFTP no en té cap: viatja per la mateixa connexió SSH que ja fas servir per administrar la màquina.
 
-## FTPS: TLS damunt de l'FTP
+## Què veu qui captura el trànsit
 
-Hi ha dues maneres d'encaixar-hi el TLS. En **explícit**, el client connecta al port 21 de sempre i demana xifrar amb l'ordre `AUTH TLS`. És el normal, i el que fan tots els clients d'avui.
+En una xarxa compartida, qualsevol pot capturar el trànsit. No cal trencar res: només escoltar. Canvia de protocol i mira què queda tapat:
+
+<CapturaFtp />
+
+## Mira la contrasenya passar en clar
+
+Comprova-ho tu mateix, sempre **al teu laboratori**. Al servidor, obre una terminal i posa't a escoltar el port 21:
+
+```bash title="Terminal"
+sudo apt install -y tcpdump
+sudo tcpdump -i lo -A -n port 21
+```
+
+En una altra terminal, escriu `ftp localhost` i entra amb el teu usuari. Torna a la primera: hi trobaràs les línies `USER` i `PASS` llegibles.
+
+El contingut dels fitxers no hi surt, perquè va pel canal de dades, que fa servir un altre port.
+
+## FTPS: demanar el xifratge
+
+En l'FTPS **explícit**, el client connecta al port 21 de sempre i demana xifrar amb `AUTH TLS`. És el normal, i el que fan tots els clients d'avui.
 
 <Sequence
   left="Client"
@@ -93,97 +116,56 @@ Hi ha dues maneres d'encaixar-hi el TLS. En **explícit**, el client connecta al
   caption="FTPS explícit. Les fletxes discontínues viatgen dins del TLS."
 />
 
-En **implícit**, la connexió estableix TLS abans de la conversa FTP, per un port propi, el 990. És anterior a l'estàndard i està en desús.
+El certificat pot ser **autosignat**, fet pel mateix servidor. Aleshores el client es queixa fins que l'acceptes a mà.
 
-Compte: activar el TLS al servidor **no n'obliga l'ús**. Si vols que ningú no pugui entrar en clar, l'has de forçar per a les credencials i per a les dades.
+<Callout kind="recordatori">
 
-## SFTP: un subsistema de SSH
-
-Si la màquina té servidor SSH, ja té SFTP: ve activat de sèrie i qualsevol usuari que pugui fer SSH pot fer SFTP.
-
-El problema és justament aquest. Un usuari d'SFTP acostuma a ser un usuari al qual **no** vols donar una consola ni deixar passejar per la màquina. Per això se li limita què pot fer.
-
-La configuració concreta del producte es documenta a la [G3.2](../../guies/g3-2-sftp/). Aquí importa identificar els permisos, límits i serveis que s’han de permetre o restringir.
-
-## Els escàners no dormen
-
-Qualsevol adreça pública rep, cada dia, intents automàtics de connexió als ports coneguts. El 21 és dels més visitats: els robots hi proven parells d'usuari i contrasenya habituals i apunten els servidors que responen.
-
-Amb FTP en clar n'hi ha prou que un sol usuari es connecti des d'una xarxa hostil perquè les credencials quedin exposades. No cal trencar res: només escoltar.
-
-Per això la recomanació professional d'avui és curta: si el servei ha de sortir de la xarxa interna, SFTP. I si has de mantenir FTP per compatibilitat, FTPS forçat i mai en clar. Com forçar-lo amb vsftpd és a la guia [G3.1](../../guies/g3-1-vsftpd/#les-directives-de-ftps).
-
-## Mira la contrasenya passar en clar
-
-1. **Captura una sessió FTP en clar.** En una terminal:
-
-   ```bash title="Terminal"
-   sudo apt install -y tcpdump
-   sudo tcpdump -i lo -A -n port 21
-   ```
-
-   En una altra, `ftp localhost` i entra amb el teu usuari. Torna a la primera: hi trobaràs les línies `USER` i `PASS` llegibles.
-
-<Sequence
-  left="Client"
-  right="Servidor"
-  steps={[
-    { dir: "<", msg: "220 (vsFTPd 3.0.5)" },
-    { dir: ">", msg: "USER alumne1", note: "es llegeix a la captura", kind: "warn" },
-    { dir: "<", msg: "331 Please specify the password." },
-    { dir: ">", msg: "PASS ······", note: "la contrasenya, lletra per lletra", kind: "warn" },
-    { dir: "<", msg: "230 Login successful." },
-  ]}
-  caption="El que surt a la captura d'una sessió FTP en clar. Amb FTPS forçat, a partir d'AUTH TLS ja no es llegeix res."
-/>
-
-## Bones pràctiques
-
-<Callout kind="bones pràctiques">
-
-- **SFTP com a primera opció**: un sol port, cap certificat i ja el tens instal·lat.
-- **Activar el xifratge no és obligar-lo**: si no el forces, el client pot seguir enviant-ho tot en clar.
-- **FTP en clar, mai en producció**; a classe només serveix per veure la contrasenya passar.
-- **A l'usuari d'SFTP, sense consola**: ha de poder moure fitxers, no executar ordres.
-- **Comprova-ho capturant el trànsit**, no fiant-te del nom del protocol.
+**Activar el TLS no n'obliga l'ús.** Amb `ssl_enable=YES` i prou, qui vulgui encara pot entrar en clar. L'has de forçar per a la contrasenya i per a les dades. Ho tens a la guia [G3.1](../../guies/g3-1-vsftpd/#les-directives-de-ftps).
 
 </Callout>
 
-## Problemes
+<details class="fold">
+<summary>Aprofundeix: l'FTPS implícit</summary>
 
-### Es confonen FTPS i SFTP
+En l'**implícit**, el TLS s'estableix abans que comenci la conversa FTP, per un port propi: el **990**. És anterior a l'estàndard i està en desús.
 
-**Causa** Els noms s'assemblen, però no tenen res a veure: un és FTP dins de TLS i l'altre, SSH.
+</details>
 
-**Solució** Mira el port: 21 és FTP o FTPS; 22 és SFTP.
+## SFTP: ja el tens, però cal tancar-lo
 
-### S'ha activat el TLS i la contrasenya continua viatjant en clar
+Si la màquina té servidor SSH, ja té SFTP. Ve activat de sèrie, i qualsevol usuari que pugui fer SSH pot fer SFTP.
 
-**Causa** El servidor l'ofereix, però no l'exigeix, i el client no l'ha demanat.
+Aquest és justament el problema: a un usuari d'SFTP normalment **no** li vols donar una consola ni deixar-lo passejar per la màquina. Se li posen dos topalls:
 
-**Solució** Força el xifratge per a l'autenticació i per a les dades.
+- **Sense consola:** `ForceCommand internal-sftp` fa que només pugui moure fitxers, no executar ordres.
+- **Amb gàbia:** `ChrootDirectory` el tanca al seu directori, com el chroot de vsftpd.
 
-### El client de sempre no es connecta per FTPS
+**La gàbia d'SSH és més exigent.** No n'hi ha prou amb l'arrel: _tota la ruta_ fins a la gàbia ha de ser de `root` i no escrivible per ningú més. La configuració és a la guia G3.2.
 
-**Causa** No tots els clients d'FTP en saben.
+## Quin has de triar?
 
-**Solució** Fes servir un client que hi doni suport, o passa a SFTP.
+Qualsevol adreça pública rep cada dia intents automàtics de connexió, i el port 21 és dels més visitats. Els robots hi proven usuaris i contrasenyes habituals i apunten els servidors que responen.
 
-### La gàbia d'SFTP no arrenca i la d'FTP sí
+<TriaXifrat />
 
-**Causa** SSH és més exigent: tota la ruta fins a l'arrel ha de ser de root i no escrivible.
+## Cas pràctic: «Tenim TLS i la contrasenya encara es llegeix»
 
-**Solució** Revisa el propietari i els permisos de cada carpeta de la ruta.
+Has activat el TLS al servidor, però la captura continua ensenyant `USER` i `PASS`. No et refiïs del nom del protocol: **captura i comprova-ho**. Aquestes són les quatre avaries típiques:
+
+<PistesFtp items={[
+  { sign: "La contrasenya continua en clar", cause: "El servidor ofereix el TLS, però no l’exigeix", text: "El client no l’ha demanat i ha entrat com sempre. És el teu cas.", look: "força el xifratge per a l’autenticació i per a les dades.", main: true },
+  { sign: "El client de sempre no connecta per FTPS", cause: "No tots els clients d’FTP en saben", look: "tria un client que hi doni suport, com <code>lftp</code>, o passa a SFTP." },
+  { sign: "Et diuen «FTPS» i volien dir «SFTP»", cause: "Els noms s’assemblen, però no tenen res a veure", look: "mira el port. El 21 és FTP o FTPS; el 22 és SFTP." },
+  { sign: "L’SFTP es tanca just després d’entrar", cause: "La gàbia d’SSH no accepta la ruta", text: "Amb la d’FTP funcionava, però SSH és més exigent.", look: "revisa el propietari i els permisos de cada carpeta de la ruta." },
+]} />
 
 ## Resum
 
-- **FTPS** és FTP dins de TLS, mateix servidor i mateix port 21.
-- **SFTP** és un subsistema de **SSH**, port 22, i no té res a veure amb FTP.
+- **FTPS** és FTP dins de TLS: mateix servidor i mateix port, el **21**.
+- **SFTP** és un subsistema de **SSH**, al port **22**. No té res a veure amb FTP.
 - Activar el TLS **no n'obliga l'ús**: s'ha de forçar a part.
-- A l'usuari d'SFTP se li tanca la consola i se l'engabia al seu directori.
-- La gàbia d'SSH és més exigent: tota la ruta ha de ser de `root` i no escrivible.
-
-Per aplicar aquests conceptes, les activitats [A3.1](../../activitats/a3-1-servidor-ftp/), [A3.2](../../activitats/a3-2-ftp-public-i-limits/) i [A3.3](../../activitats/a3-3-sftp-i-xifrat/) munten aquest servei de cap a peus i el tanquen bé.
+- A l'usuari d'SFTP se li tanca la consola i se l'engabia.
+- A la gàbia d'SSH, tota la ruta ha de ser de `root` i no escrivible.
 
 ## Comprova el que has après
 
@@ -194,6 +176,10 @@ Per aplicar aquests conceptes, les activitats [A3.1](../../activitats/a3-1-servi
   <Question id="t3-3-chroot" type="single" statement="L'SFTP es tanca just després d'autenticar. Què mires primer?" explanation="La gàbia SFTP restringeix directoris; restringir la consola i els túnels exigeix controls addicionals." options={[["El mode passiu del client", false], ["Els permisos del <code>ChrootDirectory</code> i de tota la ruta per sobre", true], ["El certificat del servidor", false], ["La directiva <code>write_enable</code>", false]]} />
   <Question id="t3-3-afirmacions" type="multi" statement="Selecciona totes les afirmacions certes" explanation="Xifratge, autenticació i restricció de permisos resolen problemes diferents." options={[["SFTP no fa servir cap canal de dades separat.", true], ["FTPS explícit comença en clar i demana xifrar amb <code>AUTH TLS</code>.", true], ["<code>ForceCommand internal-sftp</code> impedeix obrir una consola.", true], ["SFTP és el mateix protocol que FTP amb xifratge.", false], ["Un certificat autosignat el validen els clients sense dir res.", false]]} />
 </Quiz>
+
+## On ho faràs servir
+
+Al servidor de l'[A3.1 · Servidor FTP per a l'equip](../../activitats/a3-1-servidor-ftp/) les sessions van en clar: és on pots veure la contrasenya passar.
 
 ## Al currículum
 

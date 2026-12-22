@@ -1,0 +1,35 @@
+---
+// What a healthy server answers, by who asks and where the message goes.
+// Only one of the four combinations is rejected: that is the closed relay.
+---
+
+<table class="relay">
+  <thead>
+    <tr><td></td><th scope="col">Cap a una bústia d’aquí</th><th scope="col">Cap a un domini de fora</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th scope="row">Sense login</th>
+      <td class="ok"><b>Accepta</b><span>És correu que arriba per a algú d’aquí.</span></td>
+      <td class="ko"><b>Rebutja</b><code>550</code><span>Faria de trampolí per al correu brossa.</span></td>
+    </tr>
+    <tr>
+      <th scope="row">Amb login</th>
+      <td class="ok"><b>Accepta</b><span>És un usuari de la casa.</span></td>
+      <td class="ok"><b>Accepta</b><span>És un usuari de la casa.</span></td>
+    </tr>
+  </tbody>
+</table>
+
+<style>
+  .relay { display: table; width: 100%; table-layout: fixed; margin: 1.5rem 0; font-size: 0.9375rem; line-height: 1.4; border-collapse: separate; border-spacing: 0.25rem; }
+  .relay :is(th, td) { padding: 0.625rem 0.5rem; border: 0; overflow-wrap: break-word; }
+  .relay th { background: none; }
+  .relay td > * { display: block; }
+  .relay tbody td { border-radius: var(--radius); background: var(--ok-soft); }
+  .relay tbody .ko { background: var(--ko-soft); outline: 2px solid var(--ko); outline-offset: -2px; }
+  .relay b { font-size: 1.0625rem; color: var(--ok); }
+  .relay .ko :is(b, code) { color: var(--ko); }
+  .relay .ko code { padding: 0; background: none; font: 700 1.0625rem/1.4 var(--font-mono); }
+  @media (min-width: 30rem) { .relay :is(th, td) { padding: 0.875rem 1rem; } }
+</style>

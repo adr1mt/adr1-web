@@ -1,0 +1,28 @@
+---
+// MAC and IP side by side: one card, two addresses, two jobs.
+---
+
+<ul class="dues">
+  <li>
+    <b>MAC</b><code>08:00:27:1f:a3:0c</code>
+    <span>Identifica la targeta dins de la xarxa local. Normalment ve de fàbrica, però es pot canviar.</span>
+    <span class="like">Com el número de sèrie del mòbil</span>
+  </li>
+  <li class="addr">
+    <b>IP</b><code>192.168.1.50</code>
+    <span>La poses tu o te la dona un servidor. Serveix per arribar també fora de la teva xarxa.</span>
+    <span class="like">Com el número de telèfon</span>
+  </li>
+</ul>
+
+<style>
+  .dues { list-style: none; margin: 1.5rem 0; padding: 0; display: grid; gap: 0.75rem; }
+  .dues li {
+    display: flex; flex-direction: column; gap: 0.375rem; margin: 0; padding: 1rem 1.125rem;
+    border-radius: 0.75rem; background: var(--bg-soft); font-size: 0.9375rem; line-height: 1.45;
+  }
+  .dues .addr { background: var(--accent-soft); }
+  .dues li > code { padding: 0; background: none; font: 700 1.0625rem/1.5 var(--font-mono); color: var(--accent-high); }
+  .dues .like { margin-top: auto; color: var(--muted); }
+  @media (min-width: 40rem) { .dues { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+</style>

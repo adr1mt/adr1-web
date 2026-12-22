@@ -1,0 +1,131 @@
+---
+// The DNS tree, walked from the root down to moodle.elpuig.xeill.net. Each level
+// says who answers. Without JS every explanation is visible; with JS only the
+// current one opens, and the full name lights up from right to left.
+const levels = [
+  { label: '.', name: '.', kind: 'Arrel', query: 'Consulta 1', say: '«Jo no ho sé, però de <b>.net</b> se n’encarreguen aquests.»' },
+  { label: 'net', name: 'net.', kind: 'TLD', query: 'Consulta 2', say: '«De <b>xeill.net</b>, pregunta a aquells altres.»', around: ['cat', 'es'] },
+  { label: 'xeill', name: 'xeill.net.', kind: 'Domini', query: 'Consulta 3', say: 'Hem arribat al servidor <b>autoritatiu</b>: el que té les dades bones d’aquesta zona.', around: ['…', '…'] },
+  { label: 'elpuig', name: 'elpuig.xeill.net.', kind: 'Subdomini', query: 'Mateixa consulta', say: 'És una branca de xeill.net. Si estigués delegada a un altre servidor, caldria una consulta més.', around: ['…', '…'] },
+  { label: 'moodle', name: 'moodle.elpuig.xeill.net.', kind: 'Màquina', query: 'Resposta', say: '«L’adreça de <b>moodle</b> és aquesta.»', around: ['…', '…'] },
+];
+---
+
+<figure class="arbre">
+  <p class="full" aria-hidden="true"><span data-n="5">moodle</span><span data-n="4">.elpuig</span><span data-n="3">.xeill</span><span data-n="2">.net</span><span data-n="1">.</span></p>
+
+  <div class="controls" hidden>
+    <button type="button" class="next">Comença per l’arrel</button>
+    <p class="status" role="status">Prem el botó o un nivell de l’arbre.</p>
+  </div>
+
+  <ol class="levels">
+    {levels.map((l) => (
+      <li data-name={l.name} data-kind={l.kind}>
+        <div class="row">
+          {l.around && <span class="side" aria-hidden="true">{l.around[0]}</span>}
+          <button type="button" class="node" disabled aria-label={`${l.kind}: ${l.name}`}>{l.label}</button>
+          {l.around && <span class="side" aria-hidden="true">{l.around[1]}</span>}
+        </div>
+        <div class="say">
+          <p class="kind"><b>{l.kind}</b> <span>{l.query}</span></p>
+          <p set:html={l.say} />
+        </div>
+      </li>
+    ))}
+  </ol>
+</figure>
+
+<script>
+  document.querySelectorAll<HTMLElement>('.arbre').forEach((tree) => {
+    const levels = [...tree.querySelectorAll<HTMLElement>('.levels > li')];
+    const parts = [...tree.querySelectorAll<HTMLElement>('.full span')];
+    const next = tree.querySelector<HTMLButtonElement>('.next')!;
+    const status = tree.querySelector<HTMLElement>('.status')!;
+    let current = 0;
+
+    const show = (n: number) => {
+      current = n;
+      levels.forEach((li, i) => {
+        li.classList.toggle('past', i < n - 1);
+        li.classList.toggle('now', i === n - 1);
+        li.querySelector('.node')!.setAttribute('aria-expanded', String(i === n - 1));
+      });
+      parts.forEach((part) => part.classList.toggle('on', Number(part.dataset.n) <= n));
+      next.textContent = n === 0 ? 'Comença per l’arrel' : n === levels.length ? 'Torna a començar' : 'Baixa un nivell';
+      const li = levels[n - 1];
+      status.textContent = li
+        ? `Nivell ${n} de ${levels.length}. ${li.dataset.kind}: ${li.dataset.name}`
+        : 'Prem el botó o un nivell de l’arbre.';
+    };
+
+    tree.classList.add('live');
+    tree.querySelector<HTMLElement>('.controls')!.hidden = false;
+    next.addEventListener('click', () => show(current === levels.length ? 0 : current + 1));
+    levels.forEach((li, i) => {
+      const node = li.querySelector<HTMLButtonElement>('.node')!;
+      node.disabled = false;
+      node.addEventListener('click', () => show(i + 1));
+    });
+    show(0);
+  });
+</script>
+
+<style>
+  .arbre { margin: 1.75rem 0; padding: 1.25rem; border-radius: 0.75rem; background: var(--bg-soft); }
+  .full { margin: 0 0 1rem; text-align: center; font: 700 clamp(0.9375rem, 4.6vw, 1.375rem)/1.5 var(--font-mono); color: var(--accent-high); }
+  .live .full span { color: var(--muted); font-weight: 400; }
+  .live .full .on { color: var(--accent-high); font-weight: 700; }
+
+  .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; margin: 0 0 1.25rem; }
+  .controls[hidden] { display: none; }
+  .next {
+    min-height: 2.75rem; padding: 0.5rem 1.125rem; font-weight: 600; cursor: pointer;
+    color: var(--bg); background: var(--accent); border: 1px solid var(--accent); border-radius: var(--radius);
+  }
+  .next:hover { background: var(--accent-high); }
+  .status { flex: 1 1 14rem; margin: 0; font-size: 0.9375rem; line-height: 1.45; overflow-wrap: anywhere; }
+
+  .levels { list-style: none; margin: 0; padding: 0; }
+  .levels li { --line: var(--control); margin: 0; }
+  .levels .past, .levels .now { --line: var(--accent); }
+
+  /* Three equal columns: the path always goes down the middle one. */
+  .row { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); justify-items: center; padding-top: 1.75rem; }
+  .levels li:first-child .row { padding-top: 0; }
+  .node { grid-column: 2; }
+  .node, .side {
+    position: relative; min-width: 2.75rem; min-height: 2.75rem; padding: 0.5rem 0.75rem; border-radius: var(--radius);
+    display: grid; place-items: center; font: 0.9375rem/1.4 var(--font-mono); background: var(--bg);
+  }
+  .node { font-weight: 700; color: var(--accent-high); border: 2px solid var(--line); cursor: pointer; }
+  .node:disabled { cursor: default; }
+  .node:hover:not(:disabled) { border-color: var(--accent); }
+  .now .node { color: var(--bg); background: var(--accent); }
+  .side { color: var(--muted); border: 1px dashed var(--control); }
+  /* Branches: a bar over the three siblings, a stem down to each one. */
+  .levels li:not(:first-child) .row::before { content: ''; position: absolute; top: 0.875rem; left: 16.667%; right: 16.667%; border-top: 2px solid var(--control); }
+  .levels li:not(:first-child) .row::after { content: ''; position: absolute; top: 0; left: calc(50% - 1px); height: 1.75rem; border-left: 2px solid var(--line); }
+  .side::before { content: ''; position: absolute; bottom: 100%; left: calc(50% - 1px); height: 0.875rem; border-left: 2px solid var(--control); }
+
+  .say { margin-top: 0.5rem; font-size: 0.9375rem; line-height: 1.5; text-align: center; }
+  .say p { margin: 0; }
+  .kind span { color: var(--muted); }
+  .kind span::before { content: '· '; }
+
+  @media (max-width: 47.99rem) {
+    .live .levels li:not(.now) .say { display: none; }
+    .live .now .say { margin: 0.5rem 0; }
+  }
+  @media (min-width: 48rem) {
+    .levels li { display: grid; grid-template-columns: 17rem minmax(0, 1fr); gap: 1.5rem; }
+    .say { margin: 0; padding: 1.75rem 0 0.5rem; text-align: left; }
+    .levels li:first-child .say { padding-top: 0; }
+    .live .now .kind b { color: var(--accent-high); }
+    /* The trunk runs behind the nodes, down to the next level, however tall the text is. */
+    .levels li { position: relative; }
+    .row { align-items: start; }
+    .levels li:not(:last-child)::after { content: ''; position: absolute; top: 2.5rem; bottom: 0; left: calc(8.5rem - 1px); border-left: 2px solid var(--line); }
+    .levels li:not(:last-child) .node { z-index: 1; }
+  }
+</style>

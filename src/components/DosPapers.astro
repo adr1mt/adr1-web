@@ -1,0 +1,38 @@
+---
+// Two roles that students mix up, side by side with the same questions for both.
+interface Props {
+  a: string;
+  b: string;
+  /** One line under each name. */
+  subs: [string, string];
+  /** [question, answer for a, answer for b]. Trusted HTML from the course. */
+  rows: [string, string, string][];
+}
+const { a, b, subs, rows } = Astro.props;
+const roles = [a, b].map((name, i) => ({ name, sub: subs[i], items: rows.map((r) => [r[0], r[i + 1]]) }));
+---
+
+<ul class="papers" style={`--rows: ${rows.length + 1}`}>
+  {roles.map((role) => (
+    <li>
+      <p class="name"><b>{role.name}</b><span>{role.sub}</span></p>
+      {role.items.map(([label, value]) => (
+        <p class="item"><span class="label">{label}</span><span set:html={value} /></p>
+      ))}
+    </li>
+  ))}
+</ul>
+
+<style>
+  .papers { list-style: none; margin: 1.5rem 0; padding: 0; display: grid; gap: 0.75rem; }
+  .papers li { display: grid; gap: 0.75rem; align-content: start; margin: 0; padding: 1.125rem; border-radius: 0.75rem; background: var(--bg-soft); }
+  .papers li:first-child { background: var(--accent-soft); }
+  .papers p { display: grid; align-content: start; margin: 0; font-size: 0.9375rem; line-height: 1.5; }
+  .name b { font-size: 1.125rem; color: var(--accent-high); }
+  .papers .item { padding-top: 0.625rem; border-top: 1px solid var(--rule-strong); }
+  .label { font-size: 0.875rem; color: var(--muted); }
+  @media (min-width: 40rem) {
+    .papers { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(var(--rows), auto); row-gap: 0; }
+    .papers li { grid-row: span var(--rows); grid-template-rows: subgrid; row-gap: 0.75rem; }
+  }
+</style>

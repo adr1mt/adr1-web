@@ -2,12 +2,21 @@
 ref: T1.2
 title: "Encaminament i NAT"
 description: "Per què un client amb IP correcta encara no té Internet."
+minutes: 12
 ---
 
 import Callout from "../../../components/Callout.astro";
-import Flow from "../../../components/Flow.astro";
+import Capes from "../../../components/Capes.astro";
+import Idea from "../../../components/Idea.astro";
+import Paquet from "../../../components/Paquet.astro";
 import Question from "../../../components/Question.astro";
 import Quiz from "../../../components/Quiz.astro";
+
+<Idea>
+
+Per sortir a Internet calen dues coses al servidor: que **deixi passar** els paquets i que hi **posi la seva adreça**.
+
+</Idea>
 
 ## Què sabràs fer en acabar
 
@@ -18,95 +27,65 @@ import Quiz from "../../../components/Quiz.astro";
 
 ## Tinc IP, però no tinc Internet
 
-El client ha rebut la seva configuració per DHCP i la porta d'enllaç apunta al teu servidor. Fa `ping` a Internet i no passa res. DHCP ha funcionat perfectament: el que falla és el pas següent.
+El client ha rebut la configuració per DHCP i la porta d'enllaç apunta al teu servidor. Tot i així, el `ping` a Internet no respon. A Linux, l’**encaminament** i el **NAT** no venen activats. Prova què passa amb cada un:
 
-Perquè aquell paquet arribi a Internet i torni, calen **dues coses**:
-
-- **Encaminament** — que el servidor accepti passar paquets d'una targeta a l'altra.
-- **NAT** — que canviï l'adreça d'origen per la seva, perquè la resposta sàpiga tornar.
-
-Cap de les dues està activada per defecte a Linux. Les has d'activar tu.
+<Paquet />
 
 ## Encaminament: deixar passar els paquets
 
-Un Linux amb dues targetes de xarxa **no reenvia res** entre elles. Per seguretat, ve desactivat de fàbrica: si no ho actives, cada targeta viu la seva vida.
-
-L'interruptor és un únic valor del nucli, que pots consultar així:
+Per seguretat, un Linux amb dues targetes **no reenvia res** entre elles. L'interruptor és un únic valor del nucli:
 
 ```bash title="Terminal"
 cat /proc/sys/net/ipv4/ip_forward
 ```
 
-Si respon `0`, està desactivat. Amb `1`, el servidor ja fa d'encaminador (_router_) entre les seves xarxes.
+- `0`: desactivat. Cada targeta va per la seva banda.
+- `1`: activat. El servidor ja fa d'encaminador (_router_).
 
 ## NAT: qui signa la carta
 
-Els clients tenen adreces privades, per exemple `192.168.1.50`. Aquestes adreces **no existeixen a Internet**: cap servidor de fora sabria com respondre-hi.
+Les adreces privades, com `192.168.1.50`, **no existeixen a Internet**: cap servidor de fora sabria respondre-hi.
 
-**NAT** (_Network Address Translation_) ho resol canviant l'adreça d'origen del paquet per la del servidor abans d'enviar-lo, i apuntant-se qui l'havia demanat. Quan arriba la resposta, la torna al client correcte.
+El **NAT** (_Network Address Translation_) canvia l'adreça d'origen per la del servidor i s'apunta qui ho havia demanat. Quan arriba la resposta, la torna al client correcte. És el que fa el router de casa teva amb tots els mòbils. La variant que farem servir s'anomena **masquerade**.
 
-És el mateix que fa el router de casa teva amb tots els mòbils i ordinadors: de portes enfora, tots surten amb una única adreça. La variant que farem servir s'anomena **_masquerade_**.
+<details class="fold">
+<summary>Aprofundeix: per què falten adreces</summary>
 
 IPv4 té un nombre limitat d’adreces. El **3 de febrer de 2011** es va esgotar el fons central de blocs lliures d’IANA. Les adreces existents continuen funcionant. NAT estalvia adreces públiques; IPv6 ofereix moltes més adreces. [Font: ICANN](https://www.icann.org/resources/press-material/release-2011-02-03-en).
 
-## L'escenari de les activitats
+</details>
+
+## Al nostre laboratori
+
+El servidor té dues targetes. El paquet entra per la interna, el servidor el passa a l’externa i allà s’aplica el NAT.
 
 | Targeta | Xarxa | Paper |
 |---|---|---|
-| `enp1s0` | puigcastellar1 | Sortida a Internet |
 | `enp2s0` | personal1 | Xarxa interna: DHCP i clients |
+| `enp1s0` | puigcastellar1 | Sortida a Internet |
 
-El recorregut d'un paquet del client fins a Internet és aquest:
+## Cas pràctic: on s’ha trencat?
 
-<Flow steps={[{"n": "01", "t": "CLIENT", "d": "Envia el paquet a la seva porta d'enllaç: el servidor."}, {"n": "02", "t": "FORWARD", "d": "El servidor el passa de enp2s0 a enp1s0 ."}, {"n": "03", "t": "NAT", "d": "Canvia l'origen per l'adreça del servidor i el treu a fora."}]} />
+Comprova **per capes**, de dins cap a fora. La primera que falla et diu què has de revisar:
 
-## Criteris professionals
+<Capes />
+
+**Funcionava i ha fallat després de reiniciar?** Els canvis eren només en memòria. Escriu-los al fitxer que el sistema llegeix a l'arrencada i comprova-ho reiniciant.
 
 <Callout kind="bones pràctiques">
 
-- **Diagnostica per capes**, de dins cap a fora: ruta al client, el servidor, una IP d'Internet i, l'últim de tot, un nom.
-- **Encaminar i traduir són dues coses**: activar-ne una i oblidar l'altra és la fallada més freqüent d'aquest RA.
 - **Que sigui permanent**: el que només val fins al pròxim reinici no està fet.
-- **Una sola eina de filtratge** a la màquina, mai dues alhora.
+- **Una sola eina de filtratge**: fem servir `nftables`, mai alhora que `iptables`.
 - **Obre només el que calgui**: una porta d'enllaç no ha de deixar entrar res de fora que no li hagin demanat.
 
 </Callout>
 
-## Errors habituals
-
-### El client té IP i porta d'enllaç, però no surt
-
-**Causa** Els paquets arriben al servidor i s'hi queden: no té l'encaminament activat.
-
-**Solució** Activa el reenviament de paquets i fes-lo permanent.
-
-### Surt del servidor però no torna res
-
-**Causa** Els paquets marxen amb l'adreça privada del client, i a Internet ningú no sap tornar-hi.
-
-**Solució** Falta la traducció d'adreces a la targeta externa.
-
-### Funciona per IP però no per nom
-
-**Causa** L'encaminament i la traducció van bé: el que falla és la resolució de noms.
-
-**Solució** Revisa quin servidor DNS ha rebut el client. Això és RA2.
-
-### Torna a fallar després de reiniciar
-
-**Causa** Els canvis s'han fet en calent i no s'han desat enlloc.
-
-**Solució** Escriu-los al fitxer que el sistema llegeix a l'arrencada i comprova-ho reiniciant.
-
 ## Resum
 
-- Un client amb IP correcta encara necessita **encaminament** i **NAT** per sortir a Internet.
+- Un client amb IP correcta encara necessita **encaminament** i **NAT**.
 - L'encaminament s'activa amb `net.ipv4.ip_forward=1`, permanent a `/etc/sysctl.d/`.
 - El NAT es fa amb `masquerade` a la targeta externa.
-- Es fa servir **nftables**, no `iptables`. I mai els dos alhora.
 - Per diagnosticar, prova **per capes**: ruta, servidor, IP externa, nom.
-
-**Amb això tanques el [RA1](../../):** ja saps configurar la xarxa, muntar un servidor DHCP i donar Internet als seus clients.
 
 ## Comprova el que has après
 
@@ -117,6 +96,10 @@ El recorregut d'un paquet del client fins a Internet és aquest:
   <Question id="t1-2-diagnostic" type="single" statement="Al client, ping 9.9.9.9 funciona, però ping www.upc.edu indica un error de resolució del nom. resolvectl mostra un servidor DNS incorrecte rebut per DHCP. Què cal revisar?" explanation="L’error explícit de resolució i el DNS incorrecte rebut per DHCP dirigeixen el diagnòstic cap a aquesta opció." options={[["L'encaminament", false], ["El NAT", false], ["El DNS que reparteix el servidor DHCP", true], ["La porta d'enllaç", false]]} />
   <Question id="t1-2-certes" type="multi" statement="Selecciona totes les afirmacions certes" explanation="Encaminament, traducció d’adreces i resolució de noms són funcions independents." options={[["L'encaminament ve desactivat per defecte a Linux.", true], ["El <em>masquerade</em> s'aplica a la targeta que surt a Internet.", true], ["Les regles del tallafoc s'han de desar en un fitxer perquè sobrevisquin a un reinici.", true], ["Convé escriure les regles amb <code>iptables</code> i amb <code>nftables</code> alhora.", false], ["Amb el DHCP ben configurat, el client ja té Internet.", false]]} />
 </Quiz>
+
+## On ho faràs servir
+
+A l’[A1.2 · Servidor DHCP amb Kea](../../activitats/a1-2-dhcp-kea/) donaràs Internet al teu client. La [G1.3](../../guies/g1-3-nftables/) t’explica com configurar-ho.
 
 ## Al currículum
 

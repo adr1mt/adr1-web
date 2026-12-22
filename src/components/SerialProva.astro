@@ -1,0 +1,114 @@
+---
+// Change a record on the primary, raising the serial or not, and see whether the
+// secondary finds out. Without JS the three steps and both endings are readable.
+const steps = [
+  { name: 'NOTIFY', text: 'El primari avisa: «he canviat alguna cosa».' },
+  { name: 'SOA', text: 'El secundari demana el serial i el compara amb el seu.' },
+  { name: 'AXFR', text: 'Si és més alt, es descarrega la zona sencera. Si és igual, no descarrega res.' },
+];
+const servers = [{ id: 'pri', name: 'Primari', sub: 'té l’original' }, { id: 'sec', name: 'Secundari', sub: 'té una còpia' }];
+---
+
+<figure class="serial">
+  <div class="try" hidden>
+    <div class="servers">
+      {servers.map((s) => (
+        <div class={`srv ${s.id}`}>
+          <p class="name"><b>{s.name}</b> <span>{s.sub}</span></p>
+          <p class="line"><span>www</span> <output class="ip">192.168.1.8</output></p>
+          <p class="line"><span>Serial</span> <output class="num">2026080101</output></p>
+        </div>
+      ))}
+    </div>
+    <div class="controls">
+      <label><input type="checkbox" class="raise" /> Apuja també el serial</label>
+      <button type="button" class="go">Canvia la IP de www</button>
+    </div>
+    <p class="result" role="status">Els dos servidors responen el mateix. Canvia la IP i mira què passa.</p>
+  </div>
+  <ol class="steps">
+    {steps.map((s) => (
+      <li><b>{s.name}</b><span>{s.text}</span><span class="mark"></span></li>
+    ))}
+  </ol>
+</figure>
+
+<script>
+  document.querySelectorAll<HTMLElement>('.serial').forEach((demo) => {
+    const get = <T extends HTMLElement>(selector: string) => demo.querySelector<T>(selector)!;
+    const ips = [8, 20, 21, 22];
+    const steps = [...demo.querySelectorAll<HTMLElement>('.steps li')];
+    const raise = get<HTMLInputElement>('.raise');
+    const pri = { ip: 0, num: 2026080101 };
+    let sec = { ...pri };
+    const text = (s: { ip: number }) => `192.168.1.${ips[s.ip]}`;
+    const mark = (i: number, value: string, state: string) => {
+      steps[i].className = state;
+      steps[i].querySelector('.mark')!.textContent = value;
+    };
+
+    demo.classList.add('live');
+    get('.try').hidden = false;
+    get('.go').addEventListener('click', () => {
+      // Never land on the address the secondary still has, or both would seem in sync.
+      do pri.ip = (pri.ip + 1) % ips.length; while (pri.ip === sec.ip);
+      if (raise.checked) pri.num += 1;
+      const copied = pri.num > sec.num;
+      mark(0, 'Avís enviat', 'done');
+      mark(1, copied ? `${pri.num} és més alt que ${sec.num}` : `${pri.num}: és el mateix`, copied ? 'done' : 'stop');
+      mark(2, copied ? 'Zona copiada' : 'No es fa', copied ? 'done' : 'skip');
+      if (copied) sec = { ...pri };
+      get('.pri .ip').textContent = text(pri);
+      get('.pri .num').textContent = String(pri.num);
+      get('.sec .ip').textContent = text(sec);
+      get('.sec .num').textContent = String(sec.num);
+      demo.dataset.sync = String(copied);
+      get('.result').textContent = copied
+        ? `El serial ha pujat: el secundari ha copiat la zona i tots dos responen ${text(pri)}.`
+        : `El serial no ha pujat: el secundari no s’assabenta de res i encara respon ${text(sec)}.`;
+    });
+  });
+</script>
+
+<style>
+  .serial { margin: 1.75rem 0; padding: 1.25rem; border-radius: 0.75rem; background: var(--bg-soft); }
+  .try[hidden] { display: none; }
+  .try { margin-bottom: 1.25rem; }
+  .servers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+  .srv { padding-top: 0.625rem; border-top: 4px solid var(--accent); }
+  .serial[data-sync='true'] .sec { border-color: var(--ok); }
+  .serial[data-sync='false'] .sec { border-color: var(--ko); }
+  .srv p { margin: 0; line-height: 1.5; }
+  .name span { display: block; font-size: 0.875rem; color: var(--muted); }
+  .srv .line { margin-top: 0.5rem; font-size: 0.875rem; }
+  .line span { display: block; color: var(--muted); }
+  .line output { font: 700 0.9375rem/1.5 var(--font-mono); }
+  .serial[data-sync='true'] .sec output { color: var(--ok); }
+  .serial[data-sync='false'] .sec output { color: var(--ko); }
+
+  .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.25rem; margin: 1.25rem 0 0.75rem; }
+  .controls label { display: flex; align-items: center; gap: 0.625rem; min-height: 2.75rem; cursor: pointer; }
+  .raise { width: 1.25rem; height: 1.25rem; margin: 0; accent-color: var(--accent); }
+  .go {
+    min-height: 2.75rem; padding: 0.5rem 1.125rem; font-weight: 600; cursor: pointer;
+    color: var(--bg); background: var(--accent); border: 1px solid var(--accent); border-radius: var(--radius);
+  }
+  .go:hover { background: var(--accent-high); }
+  .serial .result { margin: 0; min-height: 3em; font-weight: 600; line-height: 1.5; }
+
+  .steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.75rem; }
+  .steps li { display: grid; align-content: start; gap: 0.125rem; margin: 0; padding-top: 0.625rem; border-top: 2px solid var(--control); font-size: 0.9375rem; line-height: 1.5; }
+  .steps b { font-family: var(--font-mono); color: var(--accent-high); }
+  .live .mark { min-height: 1.5em; font-weight: 600; overflow-wrap: anywhere; }
+  .steps .done { border-color: var(--ok); }
+  .steps .done .mark { color: var(--ok); }
+  .steps .stop { border-color: var(--ko); }
+  .steps .stop .mark { color: var(--ko); }
+  .steps .skip { border-top-style: dashed; }
+  .steps .skip .mark { color: var(--muted); }
+  @media (min-width: 48rem) {
+    .steps { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem; }
+    .live .steps li { grid-template-rows: auto 1fr auto; }
+    .live .mark { min-height: 3em; }
+  }
+</style>

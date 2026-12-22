@@ -47,5 +47,6 @@ const breadcrumb = [
 >
   <h1>{page.data.title}</h1>
   <p>{page.data.description}</p>
+  {page.data.minutes && <p class="eyebrow">Uns {page.data.minutes} minuts</p>}
   <Content components={{ pre: CodeBlock }} />
 </DocsLayout>

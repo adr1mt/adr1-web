@@ -1,0 +1,38 @@
+---
+// The same two jobs (move and store) done by two programs or by a single one.
+---
+
+<div class="peces">
+  <section>
+    <p class="name">Peces separades</p>
+    <ul class="boxes">
+      <li><b>Postfix</b><span>MTA · transporta</span></li>
+      <li><b>Dovecot</b><span>MDA · desa</span></li>
+    </ul>
+    <p>Cada peça es configura pel seu compte.</p>
+    <p class="who">És el que trobaràs a la majoria d’empreses.</p>
+  </section>
+  <section>
+    <p class="name">Un sol servei</p>
+    <ul class="boxes one">
+      <li><b>Stalwart</b><span>MTA · transporta</span><span>MDA · desa</span></li>
+    </ul>
+    <p>Tot es configura en un sol lloc.</p>
+    <p class="who">Ideal si ningú es dedica només a mantenir-lo. Un altre exemple: Mailcow.</p>
+  </section>
+</div>
+
+<style>
+  .peces { --server: #6D28D9; display: grid; gap: 0.75rem; margin: 1.5rem 0; font-size: 0.9375rem; line-height: 1.45; }
+  :global([data-theme='dark']) .peces { --server: #C4B5FD; }
+  @media (prefers-color-scheme: dark) { :global(:root:not([data-theme])) .peces { --server: #C4B5FD; } }
+  .peces section { padding: 1rem 1.125rem; border-radius: 0.75rem; background: var(--bg-soft); }
+  .peces p { margin: 0.25rem 0 0; }
+  .peces .name { margin: 0; font-weight: 700; font-size: 1.0625rem; }
+  .peces .who { color: var(--muted); }
+  .boxes { list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; margin: 0.875rem 0; padding: 0; }
+  .boxes.one { grid-template-columns: 1fr; }
+  .boxes li { display: grid; align-content: center; min-height: 6rem; margin: 0; padding: 0.625rem; text-align: center; border: 2px solid var(--server); border-radius: var(--radius); }
+  .boxes b { font-size: 1rem; color: var(--server); }
+  @media (min-width: 48rem) { .peces { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+</style>

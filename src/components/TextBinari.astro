@@ -1,0 +1,47 @@
+---
+// The same bytes sent in binary and in text (ASCII) mode, from a Linux server to
+// a Windows client: text mode rewrites every LF (0A) as CR LF (0D 0A), which is
+// right for a text file and fatal for an image.
+const sent = ['4F', '0A', 'B2', '7C'];
+const got = ['4F', '0D', '0A', 'B2', '7C'];
+---
+
+<figure class="bytes">
+  <div class="mode">
+    <p class="name"><b>Mode binari</b> · copia sense tocar res</p>
+    <p class="run"><span class="k">Surt</span>{sent.map((b) => <code>{b}</code>)}</p>
+    <p class="run"><span class="k">Arriba</span>{sent.map((b) => <code>{b}</code>)}</p>
+    <p class="end ok">Fitxer idèntic: la imatge s’obre.</p>
+  </div>
+  <div class="mode">
+    <p class="name"><b>Mode text</b> · adapta els finals de línia</p>
+    <p class="run"><span class="k">Surt</span>{sent.map((b) => <code>{b}</code>)}</p>
+    <p class="run"><span class="k">Arriba</span>{got.map((b, i) => <code class:list={{ extra: i === 1 }}>{b}</code>)}</p>
+    <p class="end ko">Hi ha un byte de més (<code>0D</code>): la imatge no s’obre.</p>
+  </div>
+  <figcaption>Un tros d’una imatge, de Linux a Windows. <code>0A</code> és el final de línia de Linux (<code>LF</code>); Windows fa servir <code>0D 0A</code> (<code>CR LF</code>).</figcaption>
+</figure>
+
+<style>
+  .bytes { display: grid; gap: 1.25rem; margin: 1.5rem 0; padding: 1.25rem; border-radius: 0.75rem; background: var(--bg-soft); }
+  .bytes p { margin: 0; }
+  .bytes .mode { display: grid; gap: 0.5rem; min-width: 0; align-content: start; }
+  .bytes .name { font-size: 0.9375rem; line-height: 1.45; }
+  .bytes .run { display: flex; flex-wrap: wrap; gap: 0.25rem; align-items: center; }
+  .bytes .k { width: 3.5rem; font-size: 0.875rem; color: var(--muted); }
+  .bytes .run code {
+    padding: 0 0.3rem; border: 1px solid var(--rule-strong); border-radius: 0.25rem;
+    background: var(--bg); font: 0.875rem/1.7 var(--font-mono);
+  }
+  .bytes .run .extra { border-color: var(--ko); color: var(--ko); font-weight: 700; }
+  .bytes .end { font-size: 0.9375rem; line-height: 1.45; font-weight: 600; }
+  .bytes .end code { padding: 0; background: none; }
+  .bytes .end.ok { color: var(--ok); }
+  .bytes .end.ko { color: var(--ko); }
+  .bytes figcaption { font-size: 0.875rem; line-height: 1.5; color: var(--muted); }
+  .bytes figcaption code { padding: 0; background: none; }
+  @media (min-width: 48rem) {
+    .bytes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .bytes figcaption { grid-column: 1 / -1; }
+  }
+</style>

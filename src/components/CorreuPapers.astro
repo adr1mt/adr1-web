@@ -1,0 +1,40 @@
+---
+// The three mail roles (MUA, MTA, MDA): what each one does and a real program.
+---
+
+<ul class="papers">
+  <li class="mua">
+    <b>MUA</b><em lang="en">Mail User Agent</em>
+    <strong>Escriu i llegeix</strong>
+    <span>És el programa que fas servir tu.</span>
+    <span class="eg">Thunderbird, Outlook, l’app de Gmail</span>
+  </li>
+  <li class="mta">
+    <b>MTA</b><em lang="en">Mail Transfer Agent</em>
+    <strong>Transporta</strong>
+    <span>És el servidor que porta el correu d’un domini a un altre.</span>
+    <span class="eg">Postfix, Exim</span>
+  </li>
+  <li class="mda">
+    <b>MDA</b><em lang="en">Mail Delivery Agent</em>
+    <strong>Desa a la bústia</strong>
+    <span>Guarda el correu fins que el MUA el consulta.</span>
+    <span class="eg">Dovecot</span>
+  </li>
+</ul>
+
+<style>
+  .papers { --server: #6D28D9; list-style: none; margin: 1.5rem 0; padding: 0; display: grid; gap: 0.75rem; }
+  :global([data-theme='dark']) .papers { --server: #C4B5FD; }
+  @media (prefers-color-scheme: dark) { :global(:root:not([data-theme])) .papers { --server: #C4B5FD; } }
+  .papers li {
+    display: flex; flex-direction: column; gap: 0.25rem; margin: 0; padding: 1rem 1.125rem;
+    border-radius: 0.75rem; background: var(--bg-soft); font-size: 0.9375rem; line-height: 1.45;
+  }
+  .papers b { font: 700 1.5rem/1.2 var(--font-mono); color: var(--server); }
+  .papers .mua b { color: var(--accent-high); }
+  .papers em { font-size: 0.875rem; color: var(--muted); }
+  .papers strong { margin-top: 0.5rem; font-size: 1.0625rem; }
+  .papers .eg { margin-top: auto; padding-top: 0.5rem; color: var(--muted); }
+  @media (min-width: 48rem) { .papers { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+</style>

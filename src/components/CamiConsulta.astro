@@ -1,0 +1,100 @@
+---
+// The way of a name lookup: local file, cache, DNS server. The first one that knows
+// the answer ends the trip. Without JS the stops and their rule are still readable;
+// with JS the student picks a case and sees how far the question travels.
+// `end` is the index of the stop that answers.
+const stops = [
+  { name: 'Aplicació', where: 'el navegador', text: 'Necessita la IP d’un nom.' },
+  { name: 'Fitxer local', where: '/etc/hosts', text: 'Hi ha escrit aquest nom?' },
+  { name: 'Memòria cau', where: '127.0.0.53', text: 'Algú ho ha preguntat fa poc?' },
+  { name: 'Servidor DNS', where: 'el que t’ha donat el DHCP', text: 'Busca la resposta i te l’envia.' },
+];
+const cases = [
+  { end: 1, label: 'L’has escrit tu a /etc/hosts', result: 'Respon el fitxer local. La memòria cau i el servidor DNS no se n’assabenten.' },
+  { end: 2, label: 'Ja s’ha preguntat fa poc', result: 'Respon la memòria cau del teu equip. La pregunta no surt a la xarxa.' },
+  { end: 3, label: 'És la primera vegada', result: 'La pregunta surt a la xarxa i respon el servidor DNS. La resposta es guarda a la memòria cau.' },
+];
+---
+
+<figure class="cami">
+  <div class="cases" role="group" aria-label="Tria un cas" hidden>
+    {cases.map((c) => <button type="button" aria-pressed="false" data-end={c.end} data-result={c.result}>{c.label}</button>)}
+  </div>
+  <ol class="stops">
+    {stops.map((s) => (
+      <li>
+        <b>{s.name}</b>
+        <span class="where">{s.where}</span>
+        <span>{s.text}</span>
+        <span class="mark"></span>
+      </li>
+    ))}
+  </ol>
+  <p class="rule" role="status">Qui té la resposta la dona i el camí s’acaba allà. Si no la té, la pregunta continua.</p>
+</figure>
+
+<script>
+  document.querySelectorAll<HTMLElement>('.cami').forEach((cami) => {
+    const cases = [...cami.querySelectorAll<HTMLButtonElement>('.cases button')];
+    const stops = [...cami.querySelectorAll<HTMLElement>('.stops li')];
+    const rule = cami.querySelector<HTMLElement>('.rule')!;
+    cami.classList.add('live');
+    cami.querySelector<HTMLElement>('.cases')!.hidden = false;
+    cases.forEach((button) =>
+      button.addEventListener('click', () => {
+        const end = Number(button.dataset.end);
+        cases.forEach((c) => c.setAttribute('aria-pressed', String(c === button)));
+        stops.forEach((li, i) => {
+          li.className = i < end ? 'past' : i === end ? 'answer' : 'unused';
+          li.querySelector('.mark')!.textContent = i === 0 ? 'Pregunta' : i < end ? 'No ho sap' : i === end ? 'Respon' : 'No hi arriba';
+        });
+        rule.textContent = button.dataset.result!;
+      }),
+    );
+  });
+</script>
+
+<style>
+  .cami { margin: 1.75rem 0; padding: 1.25rem; border-radius: 0.75rem; background: var(--bg-soft); }
+  .cases { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1.25rem; }
+  .cases[hidden] { display: none; }
+  .cases button {
+    flex: 1 1 13rem; min-height: 2.75rem; padding: 0.5rem 0.875rem; line-height: 1.4; font-size: 0.9375rem; cursor: pointer;
+    color: var(--ink); background: var(--bg); border: 1px solid var(--control); border-radius: var(--radius);
+  }
+  .cases button:hover { border-color: var(--accent); }
+  .cases button[aria-pressed='true'] { font-weight: 600; color: var(--bg); background: var(--accent); border-color: var(--accent); }
+
+  .stops { list-style: none; margin: 0; padding: 0; display: grid; }
+  .stops li {
+    --line: var(--control); --dot: var(--control);
+    position: relative; display: grid; align-content: start; margin: 0; padding: 0 0 1.25rem 2rem;
+    font-size: 0.9375rem; line-height: 1.5;
+  }
+  .stops li:last-child { padding-bottom: 0; }
+  .stops li::before {
+    content: ''; position: absolute; z-index: 1; left: 0; top: 0.1875rem; width: 1.125rem; height: 1.125rem;
+    border: 3px solid var(--dot); border-radius: 50%; background: var(--bg-soft);
+  }
+  .stops li:not(:last-child)::after { content: ''; position: absolute; left: 0.5rem; top: 1.25rem; bottom: -0.1875rem; border-left: 2px solid var(--line); }
+  .stops b { font-size: 1rem; }
+  .where { font: 0.8125rem/1.6 var(--font-mono); color: var(--accent-high); }
+  .live .mark { min-height: 1.5em; font-weight: 600; color: var(--muted); }
+  .stops .past { --line: var(--accent); --dot: var(--accent); }
+  .stops .answer { --dot: var(--ok); }
+  .stops .answer::before { background: var(--ok); }
+  .stops .answer .mark { color: var(--ok); }
+  .stops .unused::before { border-style: dotted; }
+  .stops .unused::after { border-left-style: dotted; }
+  .stops .unused > * { color: var(--muted); }
+  .cami .rule { margin: 1.25rem 0 0; padding-top: 1rem; border-top: 1px solid var(--rule-strong); font-weight: 600; line-height: 1.5; }
+
+  @media (min-width: 48rem) {
+    .cases button { flex-basis: 0; }
+    .stops { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .stops li, .stops li:last-child { grid-template-rows: auto auto 1fr auto; padding: 1.75rem 1rem 0 0; }
+    .stops li:not(:last-child)::after { left: 1.125rem; right: 0; top: 0.6875rem; bottom: auto; border-left: 0; border-top: 2px solid var(--line); }
+    .stops .unused:not(:last-child)::after { border-top-style: dotted; }
+    .cami .rule { min-height: 4.5rem; }
+  }
+</style>

@@ -1,0 +1,61 @@
+---
+// A whole zone file, line by line, with what each line says. Same zone as guide
+// G2.1: if the example changes there, change it here.
+const parts = [
+  {
+    title: 'Capçalera',
+    lines: [
+      { code: '<b>$TTL</b> 600', note: 'Quants segons es pot guardar cada resposta.' },
+      { code: '@ IN <b>SOA</b> ns1.adria.internal. admin.adria.internal. (', note: 'Qui mana a la zona. El correu de l’administrador porta un punt on aniria l’arrova: <em>admin@adria.internal</em>.' },
+      { code: '2026080101 ; <b>Serial</b>', note: 'Número de versió. <strong>S’ha d’apujar a cada canvi.</strong>', inner: true, key: true },
+      { code: '3600 ; <b>Refresh</b>', note: 'Cada quant el secundari pregunta si hi ha novetats.', inner: true },
+      { code: '1800 ; <b>Retry</b>', note: 'Cada quant torna a provar si ha fallat.', inner: true },
+      { code: '604800 ; <b>Expire</b>', note: 'Quan el secundari deixa de servir dades velles.', inner: true },
+      { code: '600 ) ; <b>Minimum</b>', note: 'Quant es guarden les respostes negatives.', inner: true },
+    ],
+  },
+  {
+    title: 'Registres',
+    lines: [
+      { code: '@ IN <b>NS</b> ns1.adria.internal.', note: 'Quin servidor té l’autoritat. N’hi ha d’haver un per a cada servidor.' },
+      { code: 'ns1 IN <b>A</b> 192.168.1.8', note: 'Nom → adreça IPv4.' },
+      { code: 'www IN <b>A</b> 192.168.1.8', note: 'Dos noms poden tenir la mateixa IP.' },
+      { code: 'intranet IN <b>CNAME</b> www.adria.internal.', note: 'Àlies: un nom que apunta a <strong>un altre nom</strong>, mai a una IP.' },
+      { code: '@ IN <b>MX</b> 10 correu.adria.internal.', note: 'Qui rep el correu del domini. El 10 és la prioritat. També apunta a un nom.' },
+      { code: 'correu IN <b>A</b> 192.168.1.9', note: 'El registre A que necessita l’MX.' },
+      { code: '@ IN <b>TXT</b> "Xarxa interna de proves"', note: 'Text lliure. S’usa per a verificacions i antispam.' },
+    ],
+  },
+];
+---
+
+<div class="anatomia">
+  {parts.map((part) => (
+    <>
+      <p class="part">{part.title}</p>
+      <dl>
+        {part.lines.map((l) => (
+          <div class={l.key ? 'key' : undefined}>
+            <dt class={l.inner ? 'inner' : undefined} set:html={l.code} />
+            <dd set:html={l.note} />
+          </div>
+        ))}
+      </dl>
+    </>
+  ))}
+</div>
+
+<style>
+  .anatomia { margin: 1.5rem 0; padding: 1.25rem; border-radius: 0.75rem; background: var(--bg-soft); }
+  .anatomia .part { margin: 0 0 0.25rem; font-weight: 700; }
+  .anatomia dl { margin: 0; }
+  .anatomia dl + .part { margin-top: 1.5rem; }
+  .anatomia dl > div { display: grid; gap: 0.125rem; padding: 0.625rem 0; border-top: 1px solid var(--rule-strong); }
+  .anatomia dt { font: 0.875rem/1.6 var(--font-mono); overflow-wrap: anywhere; }
+  .anatomia dt :global(b) { color: var(--accent-high); }
+  .anatomia dd { margin: 0; font-size: 0.9375rem; line-height: 1.5; color: var(--ink); }
+  .anatomia .inner { padding-left: 1.25rem; }
+  .anatomia dl > .key { margin: 0 -0.625rem; padding-inline: 0.625rem; background: var(--warn-soft); }
+  .anatomia .key dt :global(b) { color: var(--warn); }
+  @media (min-width: 48rem) { .anatomia dl > div { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; } }
+</style>

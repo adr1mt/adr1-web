@@ -1,0 +1,44 @@
+---
+// The SMTP conversation between two servers, with what each line means.
+const lines = [
+  ['b', '220 mail.personal.internal', 'Soc aquí, digues.'],
+  ['a', 'EHLO puigcastellar.internal', 'Hola, soc el servidor d’Anna.'],
+  ['b', '250', 'Hola. Això és el que sé fer.'],
+  ['a', 'MAIL FROM:<anna@puigcastellar.internal>', 'El correu és d’Anna.'],
+  ['b', '250 Ok', 'D’acord.'],
+  ['a', 'RCPT TO:<bruno@personal.internal>', 'És per a Bruno.'],
+  ['b', '250 Ok', 'D’acord, aquí hi ha un Bruno.'],
+  ['a', 'DATA', 'T’envio el contingut.'],
+  ['b', '354', 'Endavant. Acaba amb un punt sol.'],
+  ['a', 'Subject: Reunió de dimarts … .', 'Capçaleres, text i el punt final.'],
+  ['b', '250 Ok: queued', 'Rebut. Ja me n’encarrego.'],
+] as const;
+---
+
+<p class="who" aria-hidden="true"><b class="a">Servidor d’Anna</b><b class="b">Servidor de Bruno</b></p>
+<ol class="dialeg">
+  {lines.map(([who, code, meaning]) => (
+    <li class={who}>
+      <span class="visually-hidden">{who === 'a' ? 'Servidor d’Anna:' : 'Servidor de Bruno:'}</span>
+      <code>{code}</code>
+      <span>{meaning}</span>
+    </li>
+  ))}
+</ol>
+
+<style>
+  .who, .dialeg { --server: #6D28D9; }
+  .who { display: flex; justify-content: space-between; gap: 1rem; margin: 1.5rem 0 0.5rem; font-size: 0.9375rem; line-height: 1.4; }
+  .who .a { color: var(--accent-high); }
+  .who .b { color: var(--server); text-align: right; }
+  .dialeg { list-style: none; margin: 0 0 1.5rem; padding: 0; display: grid; gap: 0.5rem; }
+  :global([data-theme='dark']) :is(.who, .dialeg) { --server: #C4B5FD; }
+  @media (prefers-color-scheme: dark) { :global(:root:not([data-theme])) :is(.who, .dialeg) { --server: #C4B5FD; } }
+  .dialeg li {
+    display: grid; gap: 0.125rem; margin: 0; padding: 0.5rem 0.875rem; width: fit-content; max-width: 88%;
+    border-radius: 0.75rem; font-size: 0.9375rem; line-height: 1.45; background: var(--accent-soft);
+  }
+  .dialeg .b { justify-self: end; background: var(--bg-soft); }
+  .dialeg code { padding: 0; background: none; font: 700 0.875rem/1.5 var(--font-mono); color: var(--accent-high); overflow-wrap: anywhere; }
+  .dialeg .b code { color: var(--server); }
+</style>

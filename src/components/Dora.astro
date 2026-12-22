@@ -1,0 +1,161 @@
+---
+// DORA step by step: the message travels between client and server and the client
+// ends up with an IP. The four steps are always readable; without JS only the
+// moving stage and its controls are missing.
+---
+
+<figure class="dora" data-step="0">
+  <div class="stage" hidden>
+    <div class="host client">
+      <svg viewBox="0 0 48 40" width="48" height="40" aria-hidden="true"><rect x="7" y="4" width="34" height="23" rx="3" /><path d="M3 34h42" /></svg>
+      <b>Client</b>
+      <span class="ip">Sense IP</span>
+    </div>
+    <div class="wire" aria-hidden="true">
+      <span class="to"></span>
+      <span class="track"><span class="pkt"></span></span>
+      <span class="port">UDP 68 ↔ 67</span>
+    </div>
+    <div class="host server">
+      <svg viewBox="0 0 48 40" width="48" height="40" aria-hidden="true"><rect x="9" y="3" width="30" height="15" rx="3" /><rect x="9" y="21" width="30" height="15" rx="3" /><path d="M15 10.5h2M15 28.5h2M24 10.5h9M24 28.5h9" /></svg>
+      <b>Servidor</b>
+      <span class="sub">DHCP</span>
+    </div>
+  </div>
+
+  <div class="controls" hidden>
+    <button type="button" class="next">Comença</button>
+    <p class="status" role="status">El client s’acaba de connectar i encara no té IP.</p>
+  </div>
+
+  <ol class="steps">
+    <li data-from="client" data-to="A tothom" data-ip="Sense IP">
+      <button type="button" disabled><b>Discover</b><span>«Hi ha algun servidor DHCP?»</span></button>
+    </li>
+    <li data-from="server" data-to="Al client" data-ip="Sense IP">
+      <button type="button" disabled><b>Offer</b><span>«Et puc deixar la 192.168.1.50.»</span></button>
+    </li>
+    <li data-from="client" data-to="A tothom" data-ip="Sense IP">
+      <button type="button" disabled><b>Request</b><span>«D’acord, vull aquesta.»</span></button>
+    </li>
+    <li data-from="server" data-to="Al client" data-ip="192.168.1.50">
+      <button type="button" disabled><b>Ack</b><span>«Confirmat. Ja la pots fer servir.»</span></button>
+    </li>
+  </ol>
+</figure>
+
+<script>
+  document.querySelectorAll<HTMLElement>('.dora').forEach((dora) => {
+    const get = (selector: string) => dora.querySelector<HTMLElement>(selector)!;
+    const next = get('.next');
+    const pkt = get('.pkt');
+    const track = get('.track');
+    const steps = [...dora.querySelectorAll<HTMLElement>('.steps li')];
+    const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let current = 0;
+
+    const show = (n: number) => {
+      current = n;
+      dora.dataset.step = String(n);
+      steps.forEach((li, i) => {
+        const button = li.querySelector('button')!;
+        if (i === n - 1) button.setAttribute('aria-current', 'step');
+        else button.removeAttribute('aria-current');
+      });
+      next.textContent = n === 0 ? 'Comença' : n === steps.length ? 'Torna a començar' : 'Següent';
+      if (n === 0) {
+        get('.ip').textContent = 'Sense IP';
+        get('.to').textContent = '';
+        get('.status').textContent = 'El client s’acaba de connectar i encara no té IP.';
+        return;
+      }
+      const li = steps[n - 1];
+      const fromClient = li.dataset.from === 'client';
+      const name = li.querySelector('b')!.textContent!;
+      dora.dataset.from = li.dataset.from;
+      pkt.textContent = name.toUpperCase();
+      get('.to').textContent = li.dataset.to!;
+      get('.ip').textContent = li.dataset.ip!;
+      get('.status').textContent = `Pas ${n} de ${steps.length}. ${name}: ${fromClient ? 'parla el client' : 'respon el servidor'}.`;
+      // The packet rests at its destination; it slides in from the sender's side.
+      const start = (fromClient ? -1 : 1) * (track.clientWidth - pkt.offsetWidth);
+      pkt.getAnimations().forEach((a) => a.cancel());
+      if (!calm.matches) {
+        pkt.animate([{ transform: `translateX(${start}px)` }, { transform: 'none' }], { duration: 900, easing: 'cubic-bezier(.22,1,.36,1)' });
+      }
+    };
+
+    get('.stage').hidden = false;
+    get('.controls').hidden = false;
+    next.addEventListener('click', () => show(current === steps.length ? 0 : current + 1));
+    steps.forEach((li, i) => {
+      const button = li.querySelector('button')!;
+      button.disabled = false;
+      button.addEventListener('click', () => show(i + 1));
+    });
+  });
+</script>
+
+<style>
+  .dora {
+    --server: #6D28D9;
+    margin: 1.75rem 0;
+    padding: 1.25rem;
+    border-radius: 0.75rem;
+    background: var(--bg-soft);
+  }
+  :global([data-theme='dark']) .dora { --server: #C4B5FD; }
+  @media (prefers-color-scheme: dark) { :global(:root:not([data-theme])) .dora { --server: #C4B5FD; } }
+
+  .stage { display: grid; grid-template-columns: 6.75rem minmax(0, 1fr) 5rem; gap: 0.5rem; align-items: center; }
+  .stage[hidden], .controls[hidden] { display: none; }
+  .host { display: flex; flex-direction: column; align-items: center; text-align: center; line-height: 1.4; }
+  .host svg { fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; margin-bottom: 0.25rem; }
+  .client svg { color: var(--accent); }
+  .server svg { color: var(--server); }
+  .ip, .sub { font: 0.8125rem/1.6 var(--font-mono); color: var(--muted); }
+  .dora[data-step='4'] .ip { color: var(--ok); font-weight: 700; }
+
+  .wire { display: flex; flex-direction: column; gap: 0.375rem; text-align: center; font-size: 0.8125rem; line-height: 1.4; color: var(--muted); }
+  .to { min-height: 1.4em; }
+  .port { font-family: var(--font-mono); }
+  .track { position: relative; display: flex; height: 2rem; align-items: center; }
+  .track::before { content: ''; position: absolute; inset: 50% 0 auto; border-top: 2px dashed var(--control); }
+  .pkt {
+    position: relative; padding: 0.25rem 0.5rem; border-radius: var(--radius);
+    font: 700 0.8125rem/1.5 var(--font-mono); color: var(--bg); background: var(--accent);
+  }
+  .dora[data-step='0'] .pkt { visibility: hidden; }
+  .dora[data-from='client'] .pkt { margin-left: auto; }
+  .dora[data-from='server'] .pkt { background: var(--server); }
+
+  .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; margin: 1.25rem 0; }
+  .next {
+    min-height: 2.75rem; padding: 0.5rem 1.125rem; font-weight: 600; cursor: pointer;
+    color: var(--bg); background: var(--accent); border: 1px solid var(--accent); border-radius: var(--radius);
+  }
+  .next:hover { background: var(--accent-high); }
+  .status { flex: 1 1 14rem; margin: 0; font-size: 0.9375rem; line-height: 1.45; }
+
+  .steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+  .steps li { margin: 0; }
+  .steps button {
+    display: grid; gap: 0.125rem; width: 100%; height: 100%; min-height: 2.75rem; padding: 0.625rem 0.875rem;
+    align-content: start; text-align: left; line-height: 1.4; cursor: pointer;
+    color: var(--ink); background: var(--bg); border: 1px solid var(--rule-strong); border-radius: var(--radius);
+  }
+  .steps button:disabled { cursor: default; }
+  .steps button:hover:not(:disabled) { border-color: var(--accent); }
+  .steps b { color: var(--accent-high); }
+  .steps [data-from='server'] b { color: var(--server); }
+  .steps span { font-size: 0.9375rem; }
+  .steps [aria-current] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+  /* On a phone the wire gets its own full-width row, so the message has room to travel. */
+  @media (max-width: 30rem) {
+    .stage { grid-template-columns: 1fr 1fr; }
+    .wire { grid-column: 1 / -1; grid-row: 2; }
+    .client { justify-self: start; }
+    .server { justify-self: end; }
+  }
+  @media (min-width: 48rem) { .steps { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+</style>

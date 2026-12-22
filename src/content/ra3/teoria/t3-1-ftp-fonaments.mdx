@@ -2,61 +2,61 @@
 ref: T3.1
 title: "Transferència de fitxers i FTP"
 description: "Per què FTP fa servir dues connexions, i què canvia entre el mode actiu i el passiu."
+minutes: 12
 ---
 
 import Callout from "../../../components/Callout.astro";
+import CodisFtp from "../../../components/CodisFtp.astro";
 import FtpModes from "../../../components/FtpModes.astro";
+import Idea from "../../../components/Idea.astro";
+import PistesFtp from "../../../components/PistesFtp.astro";
 import Sequence from "../../../components/Sequence.astro";
+import TextBinari from "../../../components/TextBinari.astro";
 import Question from "../../../components/Question.astro";
 import Quiz from "../../../components/Quiz.astro";
 
+<Idea>
+
+FTP obre **dues connexions**: una per a les ordres i una altra per als fitxers.
+
+</Idea>
+
 ## Què sabràs fer en acabar
 
-- Explicar per a què serveix un servei de transferència de fitxers i quan se'n fa servir un altre.
+- Dir per a què serveix un servei de transferència de fitxers.
 - Distingir el **canal de control** del **canal de dades**.
-- Diferenciar el **mode actiu** del **mode passiu** i saber quin funciona darrere d'un NAT.
-- Llegir els codis numèrics que respon un servidor FTP.
-- Fer una sessió completa amb un client de línia d'ordres.
+- Triar entre **mode actiu** i **mode passiu** quan hi ha un NAT.
+- Llegir els codis que respon un servidor FTP.
+- Seguir una sessió FTP completa.
 
-## Un servei per moure fitxers, no per compartir-los
+## Moure fitxers no és compartir-los
 
-Un servei de transferència de fitxers serveix perquè una màquina **pugi** o **baixi** fitxers d'un servidor, amb un compte i uns permisos. No és el mateix que una carpeta compartida: aquí el fitxer viatja sencer i es queda a les dues bandes.
+En una transferència, el fitxer viatja sencer i es queda a les dues bandes. En una carpeta compartida, no. El servidor decideix qui entra i què pot fer.
 
-Encara avui és la manera habitual de fer tres feines:
+Encara avui serveix per a tres feines:
 
-- Publicar fitxers perquè qualsevol se'ls baixi, sense donar-los cap compte.
-- Recollir feina de gent de fora, cadascú al seu directori.
-- Deixar còpies de seguretat en una màquina que no és la que les genera.
+- **Publicar** fitxers perquè qualsevol se'ls baixi, sense donar-li cap compte.
+- **Recollir** feina de gent de fora, cadascú al seu directori.
+- **Desar** còpies de seguretat en una altra màquina.
 
-## Dos canals: control i dades
+## Dos canals: qui obre el segon?
 
-**FTP** (_File Transfer Protocol_) és de 1971 i té una particularitat que cap protocol modern repeteix: fa servir **dues connexions TCP** alhora.
+**FTP** (_File Transfer Protocol_) és de 1971 i fa servir dues connexions TCP alhora:
 
-| Canal | Port | Què hi passa |
-|---|---|---|
-| Control | 21 | Ordres i respostes. Dura tota la sessió |
-| Dades | variable | El contingut dels fitxers i els llistats. S'obre i es tanca a cada transferència |
+- **Control**, pel port **21**: hi van les ordres i les respostes. Dura tota la sessió.
+- **Dades**, per un altre port: hi van els fitxers i els llistats. S'obre i es tanca a cada transferència.
 
-Aquesta separació és la font de gairebé tots els problemes d'FTP: el tallafocs veu passar la connexió del port 21 i la deixa, però la de dades va per un port que ningú no ha previst.
-
-## Mode actiu i mode passiu
-
-La pregunta que resolen aquests dos modes és sempre la mateixa: **qui obre la connexió de dades**, el client o el servidor.
-
-|  | Actiu (`PORT`) | Passiu (`PASV`) |
-|---|---|---|
-| Qui connecta | El servidor cap al client | El client cap al servidor |
-| Port de dades | Del servidor surt el 20 | Un port alt del servidor |
-| Client rere NAT | Falla | Funciona |
-| Ús actual | Testimonial | El de sempre |
-
-En actiu el servidor truca a la porta del client, i el router del client no sap a qui l'ha de passar. Per això tots els clients d'avui arrenquen en **passiu**. Canvia de mode i mira quina fletxa es trenca:
+El canal de control sempre l'obre el client. El de dades depèn del **mode**. Canvia'l i mira quina fletxa es trenca:
 
 <FtpModes />
 
+En actiu, el servidor truca a la porta del client i el router no sap a qui ha de passar la trucada. Per això els clients d'avui arrenquen en **passiu**.
+
+**D'aquí venen gairebé tots els problemes d'FTP.** El tallafocs deixa passar el port 21, però el de dades és un port que ningú no ha previst.
+
 ## Una sessió vista per dins
 
-El client tradueix el que escrius a ordres del protocol. Aquestes són les que envia per baixar un fitxer, amb la resposta del servidor al davant. Les fletxes discontínues són el canal de dades:
+El client tradueix el que escrius a ordres del protocol. Aquí baixa un fitxer. Les fletxes discontínues són el canal de dades:
 
 <Sequence
   left="Client"
@@ -77,85 +77,66 @@ El client tradueix el que escrius a ordres del protocol. Aquestes són les que e
   ]}
 />
 
-El número entre barres del `229` és el port on has d'anar a buscar les dades: el `34277`. L'adreça no cal, perquè ja és la del servidor amb qui parles.
+El número entre barres del `229` és el port on el client ha d'anar a buscar les dades: el `34277`. L'adreça no cal, perquè és la del servidor amb qui ja parles.
 
-El client d'avui demana `EPSV`, la versió que també val per a IPv6. Si en trobes un de vell, demanarà `PASV` i el servidor li respondrà amb sis números, `227 Entering Passive Mode (192,168,1,8,201,44)`: els quatre primers són la IP i els dos últims el port, `201×256 + 44 = 51500`.
+<details class="fold">
+<summary>Aprofundeix: els clients antics i la resposta 227</summary>
 
-## Els codis numèrics es llegeixen per la primera xifra
+`EPSV` és la versió que també val per a IPv6. Un client antic demana `PASV` i el servidor li respon amb un `227`, que indica l'adreça i el port amb sis números:
 
-No cal memoritzar-los. La primera xifra ja diu de què va la resposta, i això et serveix per a qualsevol servidor FTP del món.
+`227 Entering Passive Mode (192,168,1,8,201,44)`
 
-| Comença per | Vol dir | Exemple |
-|---|---|---|
-| 2 | Fet correctament | `230 Login successful` |
-| 3 | Falta un pas més | `331 Specify the password` |
-| 4 | Error temporal, torna-ho a provar | `421 Timeout` |
-| 5 | Error definitiu | `530 Login incorrect` |
+Els quatre primers són la IP. Els dos últims són el port: `201×256 + 44 = 51500`.
 
-## Mode text i mode binari
-
-FTP pot transferir de dues maneres. En **mode text** (_ASCII_) converteix el final de línia al del sistema de destinació; en **mode binari** copia byte a byte sense tocar res.
-
-Existeix perquè Windows acaba les línies amb `CR LF` i Linux només amb `LF`. Passar una imatge o un PDF en mode text el **corromp**: el fitxer arriba amb bytes canviats i no s'obre.
-
-Avui tots els clients arrenquen en binari i no s'hi toca. Ho has de conèixer perquè encara apareix a la documentació i als exàmens, i perquè explica avaries antigues molt cèlebres.
+</details>
 
 ## La contrasenya viatja escrita
 
-FTP és anterior al xifratge. L'ordre `PASS` envia la contrasenya tal com és, en text pla, i el mateix passa amb el contingut dels fitxers.
+Torna a mirar l'ordre `PASS` de la sessió, en vermell. FTP **no xifra res**: envia la contrasenya tal com és, i el contingut dels fitxers viatja igual.
 
-Qualsevol que comparteixi xarxa amb el client —una wifi d'hotel, un cable a l'aula— pot llegir l'usuari i la contrasenya amb un capturador de trànsit i sense cap coneixement especial. A la T3.3 ho veuràs tu mateix amb `tcpdump`.
+Qui comparteix xarxa amb el client, en una wifi d'hotel o a l'aula, ho pot llegir amb un capturador de trànsit. No li cal cap coneixement especial.
 
-Per això FTP en clar ja no es desplega mai cap a Internet. Sobreviu en xarxes internes i tancades, i quan cal exposar-lo es fa amb **FTPS** o es canvia per **SFTP**.
+Per això FTP en clar només es fa servir en xarxes internes i tancades, **mai cap a Internet**. Per sortir a fora es protegeix amb **FTPS** o es canvia per **SFTP**.
 
-## Observar una sessió FTP
+## Els codis: mira la primera xifra
 
-Prepara el servei i el client amb la guia [G3.1](../../guies/g3-1-vsftpd/). Observa les respostes de control, la connexió de dades i la diferència entre baixar i pujar un fitxer. La instal·lació i configuració es documenten a la guia.
+No cal memoritzar-los. La primera xifra ja diu com ha anat, en qualsevol servidor FTP del món:
 
-## Bones pràctiques
+<CodisFtp />
+
+## Mode text i mode binari
+
+FTP pot copiar un fitxer tal com és (**binari**) o adaptar-ne els finals de línia al sistema de destinació (**text** o _ASCII_). Amb una imatge o un PDF, el mode text el **corromp**:
+
+<TextBinari />
+
+Avui tots els clients arrenquen en binari i no s'hi toca. Has de conèixer el mode text perquè encara surt a la documentació i als exàmens.
+
+## Cas pràctic: «Entro, però `ls` es queda penjat»
+
+Una companya vol baixar un PDF per FTP i s'encalla. Pregunta-li **fins on ha arribat**: cada punt de la sessió té la seva avaria.
+
+<PistesFtp ordered items={[
+  { where: "Obre el client", sign: "<code>ftp: command not found</code>", cause: "No hi ha cap client instal·lat", text: "Ubuntu Server no en porta cap.", look: "<code>sudo apt install ftp</code>, o fes servir <code>lftp</code>, més complet." },
+  { where: "Escriu usuari i contrasenya", sign: "<code>530 Login incorrect</code>", cause: "La contrasenya és bona, però el compte té prohibit l’accés", text: "<code>root</code> i els comptes de sistema són a <code>/etc/ftpusers</code>.", look: "entra amb un usuari normal. No treguis <code>root</code> d’aquesta llista." },
+  { where: "Demana el llistat", sign: "<code>ls</code> es queda penjat", cause: "El canal de control va bé i el de dades no", text: "És el cas de la companya: està en mode actiu darrere d’un NAT o d’un tallafocs.", look: "posa el client en passiu amb l’ordre <code>passive</code>.", main: true },
+  { where: "Obre el fitxer baixat", sign: "El PDF no s’obre", cause: "S’ha transferit en mode text", text: "S’han canviat els finals de línia i el fitxer ha quedat malmès.", look: "escriu <code>binary</code> dins de la sessió i torna’l a baixar." },
+]} />
 
 <Callout kind="bones pràctiques">
 
-- **Passiu per defecte**: és l'únic que funciona des de darrere d'un router.
-- **Rang de ports de dades acotat** amb `pasv_min_port` i `pasv_max_port`, perquè el tallafocs el pugui obrir.
-- **Mai FTP en clar cap a Internet**: dins de la xarxa interna i prou.
 - **Llegeix el codi de resposta** abans de tocar res: ja et diu de qui és el problema.
+- **Acota el rang de ports de dades** amb `pasv_min_port` i `pasv_max_port`, perquè el tallafocs el pugui obrir.
 - **Un servei per a una feina**: si només vols publicar fitxers per baixar, un servidor web ho fa millor.
 
 </Callout>
 
-## Problemes
-
-### Connecta i autentica, però `ls` es queda penjat
-
-**Causa** El canal de control va bé i el de dades no: estàs en mode actiu darrere d'un NAT o d'un tallafocs.
-
-**Solució** Posa el client en passiu amb l'ordre `passive`.
-
-### `530 Login incorrect` amb la contrasenya bona
-
-**Causa** L'usuari té prohibit l'accés: `root` i els comptes de sistema són a `/etc/ftpusers`.
-
-**Solució** Fes servir un usuari normal. No treguis `root` d'aquesta llista.
-
-### El fitxer baixat no s'obre
-
-**Causa** S'ha transferit en mode text i s'han canviat els finals de línia.
-
-**Solució** Escriu `binary` dins de la sessió i torna a baixar-lo.
-
-### `ftp: command not found`
-
-**Causa** Ubuntu Server no porta cap client FTP instal·lat.
-
-**Solució** `sudo apt install ftp`, o fes servir `lftp`, més complet.
-
 ## Resum
 
-- FTP fa servir **dos canals**: control al port 21 i dades a part.
-- En **actiu** connecta el servidor; en **passiu**, el client. Avui, passiu.
-- La primera xifra del codi de resposta ja et diu si ha anat bé, falta un pas o hi ha error.
-- El **mode binari** és l'únic segur; el mode text només retoca finals de línia.
+- **Control** pel port 21, durant tota la sessió. **Dades** per un altre port, a cada transferència.
+- En **actiu** el canal de dades l'obre el servidor; en **passiu**, el client. Avui, passiu.
+- Codis: **2** fet, **3** falta un pas, **4** error temporal, **5** error definitiu.
+- El **mode binari** és l'únic segur per a qualsevol fitxer.
 - Tot viatja **en clar**, contrasenya inclosa.
 
 | Dins de la sessió | Per a què serveix |
@@ -167,7 +148,7 @@ Prepara el servei i el client amb la guia [G3.1](../../guies/g3-1-vsftpd/). Obse
 | `passive` | Canviar entre passiu i actiu |
 | `bye` | Tancar la sessió |
 
-**Següent:** a la [T3.2 · Comptes, accés anònim i límits](../../teoria/t3-2-comptes-i-limits/) veuràs qui pot entrar al servidor i fins on.
+De sèrie, vsftpd deixa baixar fitxers però **no pujar-ne**: el `put` falla fins que el servidor ho permet.
 
 ## Comprova el que has après
 
@@ -178,6 +159,12 @@ Prepara el servei i el client amb la guia [G3.1](../../guies/g3-1-vsftpd/). Obse
   <Question id="t3-1-binari" type="single" statement="Per què una imatge transferida en mode text arriba malmesa?" explanation="El mode binari conserva els bytes del fitxer i evita transformacions de text." options={[["Perquè es comprimeix i es perd qualitat", false], ["Perquè es canvien els bytes de final de línia dins del fitxer", true], ["Perquè el mode text talla el fitxer als 64 KB", false], ["Perquè el mode text xifra el contingut", false]]} />
   <Question id="t3-1-afirmacions" type="multi" statement="Selecciona totes les afirmacions certes sobre FTP" explanation="FTP en clar exposa credencials; el canal de dades pot fallar encara que el login funcioni." options={[["La contrasenya viatja en text pla.", true], ["El canal de dades s'obre i es tanca a cada transferència.", true], ["La resposta <code>227</code> indica al client on ha d'anar a buscar les dades.", true], ["El mode actiu és el recomanat avui dia.", false], ["Amb la configuració de sèrie de vsftpd els usuaris ja poden pujar fitxers.", false]]} />
 </Quiz>
+
+## On ho faràs servir
+
+A l'[A3.1 · Servidor FTP per a l'equip](../../activitats/a3-1-servidor-ftp/) muntaràs un servidor i hi entraràs amb aquestes ordres. La instal·lació és a la guia [G3.1](../../guies/g3-1-vsftpd/).
+
+Abans, a la [T3.2 · Comptes, accés anònim i límits](../../teoria/t3-2-comptes-i-limits/) veuràs qui pot entrar al servidor i fins on.
 
 ## Al currículum
 

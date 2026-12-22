@@ -1,0 +1,34 @@
+---
+// Which protocol to choose: one question at a time, from the preferred answer down.
+---
+
+<ol class="tria">
+  <li class="ok">
+    <span class="q">Pots triar el protocol?</span>
+    <b>SFTP</b>
+    <span>Un sol port, cap certificat i ja el tens amb el servidor SSH.</span>
+  </li>
+  <li class="info">
+    <span class="q">Has de mantenir FTP per compatibilitat?</span>
+    <b>FTPS forçat</b>
+    <span>Obligatori per a la contrasenya i per a les dades.</span>
+  </li>
+  <li class="ko">
+    <span class="q">Ha de sortir de la xarxa interna?</span>
+    <b>FTP en clar, mai</b>
+    <span>A classe només serveix per veure la contrasenya passar.</span>
+  </li>
+</ol>
+
+<style>
+  .tria { list-style: none; margin: 1.5rem 0; padding: 0; display: grid; gap: 0.75rem; }
+  .tria li {
+    display: flex; flex-direction: column; gap: 0.25rem; margin: 0; padding: 1rem 1.125rem;
+    border-radius: 0.75rem; background: var(--soft); font-size: 0.9375rem; line-height: 1.45;
+  }
+  .tria .ok { --soft: var(--ok-soft); --tone: var(--ok); }
+  .tria .info { --soft: var(--accent-soft); --tone: var(--accent-high); }
+  .tria .ko { --soft: var(--ko-soft); --tone: var(--ko); }
+  .tria b { font-size: 1.125rem; color: var(--tone); }
+  @media (min-width: 48rem) { .tria { grid-template-columns: repeat(3, minmax(0, 1fr)); } .tria .q { min-height: 2.9em; } }
+</style>

@@ -19,7 +19,7 @@ from bs4 import BeautifulSoup, Comment, NavigableString, Tag
 SRC = Path(sys.argv[1])  # material/
 DST = Path(sys.argv[2])  # adr1-web/src/content/
 RA = sys.argv[3] if len(sys.argv) > 3 else 'RA2'
-WEB_RAS = {'RA1', 'RA2'}  # RAs with a web; links to the rest become plain text
+WEB_RAS = {'RA1', 'RA2', 'RA3', 'RA4'}  # RAs with a web; links to the rest become plain text
 warnings = []
 
 

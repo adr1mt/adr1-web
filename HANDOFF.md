@@ -4,7 +4,7 @@
 
 Web pública del módulo 0227 (Astro): RA1 (DHCP), RA2 (DNS), blog y herramientas.
 Fuente de los RA: repo privado `adr1mt/m7-serveis-en-xarxa` (HTML); aquí el MDX
-se convierte y se revisa a mano. RA3–RA8 no tienen web pública hasta que se migren.
+se convierte y se revisa a mano. RA5–RA8 no tienen web pública hasta que se migren.
 
 ## Estado (16/11/2026)
 

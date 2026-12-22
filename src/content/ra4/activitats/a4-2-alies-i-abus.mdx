@@ -1,0 +1,102 @@
+---
+ref: A4.2
+title: "Bústia compartida i porta tancada"
+description: "Un àlies, accés remot amb Thunderbird i la prova que el servidor no és un colador."
+---
+
+import Callout from "../../../components/Callout.astro";
+
+## Amb què treballaràs
+
+### Abans de començar
+
+Teoria [T4.3](../../teoria/t4-3-alies-imap-i-abus/) (àlies, IMAP remot i tancar el relay obert). Tornes a muntar el servidor de zero amb la guia [G4.1](../../guies/g4-1-stalwart/), i configures el client amb la [G4.2](../../guies/g4-2-thunderbird/).
+
+**Preparació del client:** comprova que disposa de les eines de la guia. Si cal instal·lar paquets, connecta’l temporalment a puigcastellar1; després retira aquesta targeta. Les proves finals es fan només a personal1, sense suposar encaminament al servidor.
+
+| Màquina | Targetes | Adreça |
+|---|---|---|
+| Ubuntu **Server** | puigcastellar1 + personal1 | `192.168.1.8/24` a personal1 |
+| Ubuntu **Desktop** | només personal1 | `192.168.1.100/24`, fixa |
+
+**Màquina nova** a isardVDI: torna a instal·lar Stalwart i a crear els comptes seguint el pas a pas de la [G4.1](../../guies/g4-1-stalwart/).
+
+## Què has de fer
+
+1. Muntar el servidor des de zero: domini, hostname i almenys dos comptes amb nom.
+2. Crear un àlies del tipus `suport@puigcastellar.internal` que entregui a un dels comptes reals.
+3. Instal·lar **Thunderbird** a la Desktop i configurar-lo amb els ports correctes per llegir la bústia en remot.
+4. Demostrar que un client **sense autenticar** no pot fer servir el servidor per reenviar correu cap a fora.
+
+### On trobaràs ajuda
+
+| Què has de fer | On ho tens |
+|---|---|
+| Tornar a muntar el servidor i els comptes | Guia [G4.1](../../guies/g4-1-stalwart/), pas a pas |
+| Crear un àlies des de la consola web | Guia [G4.1](../../guies/g4-1-stalwart/), comptes i àlies |
+| Configurar Thunderbird amb IMAP remot | Guia [G4.2](../../guies/g4-2-thunderbird/), pas a pas |
+| Provar el relay sense autenticar | Teoria [T4.3](../../teoria/t4-3-alies-imap-i-abus/), observació |
+| Què és un àlies i què és un open relay | Teoria [T4.3](../../teoria/t4-3-alies-imap-i-abus/) |
+
+## Thunderbird va pels ports 465 i 993, mai pel 587 ni pel 143
+
+<Callout kind="recordatori">
+
+El servidor obre de sèrie el **465** (submission amb TLS implícit) i el **993** (IMAPS): són els que ha de fer servir Thunderbird. No calen ni s'obren el 587 ni el 143.
+
+Al formulari de comptes, el camp «Domain» no és una caixa de text: obre un cercador on escrius i cliques l'opció de la llista.
+
+</Callout>
+
+## Un servidor de correu ha de negar-se a reenviar
+
+Un _open relay_ és un servidor que accepta correu de qualsevol origen i el reenvia a qualsevol destí, encara que ni el remitent ni el destinatari siguin seus. Stalwart, per defecte, només entrega a dominis externs el correu que ve d'un usuari autenticat.
+
+La prova consisteix a connectar-se al port 25 **sense** identificar-se i intentar enviar a un domini que no és el propi. El servidor ha de tallar-ho amb un codi d'error, no acceptar-ho en silenci.
+
+## Com sabràs que ho has fet bé
+
+- Un correu enviat a `suport@puigcastellar.internal` arriba a la bústia del compte real al qual apunta l'àlies.
+- Thunderbird llegeix la bústia per IMAP al port 993 i envia pel 465, sense fitxers locals de correu.
+- L'intent de relay sense autenticar respon exactament `550 5.1.2 Relay not allowed.`, capturat com a evidència.
+
+## Problemes
+
+### L'àlies no entrega a ningú
+
+**Causa** S'ha creat sobre un domini o un compte equivocat, o ha quedat desactivat.
+
+**Solució** Revisa'l dins la fitxa del compte de destí, a Email → Email Aliases.
+
+### Thunderbird no es connecta o rebutja el certificat
+
+**Causa** El certificat de Stalwart és **autofirmat**; Thunderbird no en confia per defecte.
+
+**Solució** Accepta l'excepció de seguretat en configurar el compte, com ja vas veure a l'[A4.1](../../activitats/a4-1-servidor-de-correu/).
+
+### El relay es rebutja fins i tot autenticat
+
+**Causa** Has provat des del port equivocat, o el compte no és vàlid.
+
+**Solució** Autenticat i pel port de submission, un usuari real sí que pot enviar cap a fora: la prova és amb un client anònim pel 25.
+
+## Què has d’entregar
+
+Un **document tècnic** amb l'àlies creat, una captura de Thunderbird mostrant el correu arribat i el text exacte de la resposta `550` a l'intent de relay.
+
+Respon-hi també: **per què un open relay és un problema per a persones alienes al centre, i no només per a qui gestiona el servidor?**
+
+## Al currículum
+
+<details class="fold">
+<summary>Mostra els criteris</summary>
+
+**CA 4.4** Defineix àlies per als comptes de correu.
+
+**CA 4.5** Aplica mètodes per impedir usos indeguts del servidor de correu electrònic.
+
+**CA 4.6** Instal·la serveis per permetre la recollida remota del correu de les bústies d'usuari.
+
+**CA 4.7** Utilitza clients de correu electrònic per enviar i rebre correu.
+
+</details>

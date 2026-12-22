@@ -2,76 +2,84 @@
 ref: T1.1
 title: "Fonaments de DHCP"
 description: "Per què les xarxes no es configuren a mà, i què passa quan un equip demana adreça."
+minutes: 10
 ---
 
-import Flow from "../../../components/Flow.astro";
+import Avaria from "../../../components/Avaria.astro";
+import Concessio from "../../../components/Concessio.astro";
+import Dora from "../../../components/Dora.astro";
+import Idea from "../../../components/Idea.astro";
+import QuatreDades from "../../../components/QuatreDades.astro";
 import Question from "../../../components/Question.astro";
 import Quiz from "../../../components/Quiz.astro";
+import TresManeres from "../../../components/TresManeres.astro";
+
+<Idea>
+
+L’equip demana la configuració de xarxa i un servidor l’hi **presta** durant un temps.
+
+</Idea>
 
 ## Què sabràs fer en acabar
 
-- Explicar per què les xarxes no es configuren a mà.
-- Descriure els quatre passos del procés **DORA**.
-- Entendre què és una concessió i per què caduca.
-- Distingir una IP manual d’una IP rebuda per DHCP, amb reserva o sense.
-
-## IP manual o configuració per DHCP?
-
-Hi ha dues maneres de configurar un equip: escriure les dades **manualment** o demanar-les a un **servidor DHCP**.
-
-Rebre la configuració per DHCP no vol dir que la IP canviï sempre. Amb una **reserva**, el servidor dona la mateixa IP a aquell equip. El client continua fent servir DHCP.
-
-En el nostre laboratori, el servidor DHCP té una IP manual a la targeta interna; els clients li demanen la configuració.
+- Explicar els quatre passos del procés **DORA**.
+- Dir què és una concessió i per què caduca.
+- Distingir una IP manual d’una rebuda per DHCP.
+- Trobar pistes quan un equip no té Internet.
 
 ## El problema que resol DHCP
 
-Perquè un equip funcioni en xarxa necessita quatre dades: **IP**, **màscara**, **porta d'enllaç** i **DNS**. Posar-les a mà va bé amb tres màquines. Amb tres-centes, no.
+Cada equip necessita quatre dades per funcionar en xarxa:
 
-Configurar a mà una xarxa gran té tres problemes:
+<QuatreDades />
+
+Escriure-les a mà va bé amb tres màquines. Amb tres-centes, no. Amb **DHCP** (_Dynamic Host Configuration Protocol_) les defineixes _una sola vegada_ al servidor i cada equip les rep sol, com al Wi-Fi de casa teva.
+
+<details class="fold">
+<summary>Aprofundeix: tres problemes de fer-ho a mà</summary>
 
 - Cal apuntar quina IP té cada equip per no repetir-ne cap.
 - Si un portàtil canvia d'aula, s'ha de reconfigurar.
 - Canviar el DNS del centre vol dir tocar totes les màquines.
 
-**DHCP** (_Dynamic Host Configuration Protocol_) posa aquesta feina en un servidor. Tu defineixes la configuració _una sola vegada_ i cada equip que es connecta la demana i la rep sol. És el que fa el router de casa teva i el Wi-Fi de l'institut: canvia la mida, no el mecanisme.
+</details>
 
-## Funcionament: el procés DORA
+## Com funciona: DORA
 
-Hi ha una pregunta òbvia: si el client encara no té IP, com pot demanar res? Ho fa per **difusió** (_broadcast_), un missatge que arriba a tothom del segment. DHCP treballa sobre **UDP**: el servidor escolta al **port 67** i el client al **68**.
+El client encara no té IP. Per això pregunta per **difusió** (_broadcast_): un missatge que arriba a tothom del segment.
 
-<Flow steps={[{"n": "01", "t": "DISCOVER", "d": "El client crida: «hi ha algun servidor DHCP?»"}, {"n": "02", "t": "OFFER", "d": "El servidor ofereix una IP del seu rang."}, {"n": "03", "t": "REQUEST", "d": "El client accepta aquella oferta."}, {"n": "04", "t": "ACK", "d": "El servidor confirma. Ja pots fer servir l'adreça."}]} />
+<Dora />
 
-Si responen diversos servidors, el client tria una oferta i la demana amb REQUEST. L’ACK confirma la **concessió** (_lease_): el dret a fer servir aquella IP durant un temps limitat.
+- **Per què el Request va a tothom?** Si han respost diversos servidors, així els altres saben que no els ha triat.
+- **Ports UDP:** **67** al servidor i **68** al client.
 
-L’adreça es presta, no es regala. Habitualment, a la meitat del temps el client demana renovar-la amb **REQUEST** i el servidor respon **ACK**. Si no la pot renovar i caduca, ha de deixar de fer servir la IP.
+## La concessió: una IP prestada
 
-## Tres maneres d’assignar adreces
+La **concessió** (_lease_) és el dret a fer servir la IP durant un temps limitat. Per exemple, amb una concessió de 8 hores:
 
-La diferència principal és **qui configura l’equip**. Si fa servir DHCP, el servidor pot triar una IP lliure o donar-li la que té reservada.
+<Concessio />
 
-| Configuració | Com rep la IP? | Exemple |
-|---|---|---|
-| **Manual (estàtica)** | L’escrius a l’equip. No demana la IP per DHCP. | Targeta interna del servidor DHCP |
-| **DHCP sense reserva** | El servidor tria una IP lliure del rang dinàmic (_pool_). | Portàtil d’un alumne |
-| **DHCP amb reserva** | El servidor associa un identificador de l’equip, com la MAC, a una IP concreta. | Impressora amb una IP estable |
+## Qui decideix la IP?
 
-**Una reserva no és una IP escrita manualment al client.** La IP és estable, però la configuració arriba per DHCP, amb la seva concessió. A més de la IP, el servidor pot enviar màscara, porta d’enllaç i DNS.
+<TresManeres />
 
-## Un DHCP que no toca
+**Una reserva no és una IP escrita a mà.** El client continua demanant-la per DHCP.
 
-Un router domèstic connectat a l’aula pot respondre peticions DHCP i donar una porta d’enllaç incorrecta. És un **DHCP furtiu**: un servidor no autoritzat que interfereix amb la configuració de la xarxa.
+## Cas pràctic: «No tinc Internet»
 
-Al laboratori, el nostre DHCP només ha de donar servei a `personal1`, mai a la xarxa del centre `puigcastellar1`.
+Mira quina IP té l’equip amb `ip -c addr show`. Et dirà per on començar:
 
-Si un equip s’assigna una IP `169.254.x.x`, és una adreça d’enllaç local: no és una concessió del nostre DHCP ni li dona sortida a Internet.
+<Avaria />
+
+Al laboratori, el teu DHCP només ha de donar servei a `personal1`, mai a la xarxa del centre `puigcastellar1`. Si no, el DHCP furtiu series tu.
 
 ## Resum
 
-- DHCP envia IP, màscara, porta d’enllaç i DNS al client.
-- Fa servir UDP: port **67** al servidor i **68** al client.
+- DHCP envia IP, màscara, porta d’enllaç i DNS.
+- UDP: **67** servidor, **68** client.
 - **DORA**: Discover → Offer → Request → ACK.
-- La **concessió** limita el temps d’ús de la IP; es pot renovar.
-- IP **manual**, o configuració per **DHCP amb reserva o sense**.
+- La **concessió** caduca, però es pot renovar.
+- Una **reserva** també és DHCP.
 
 ## Comprova el que has après
 
@@ -82,6 +90,10 @@ Si un equip s’assigna una IP `169.254.x.x`, és una adreça d’enllaç local:
   <Question id="t1-1-apipa" type="single" statement="Un client acaba amb l'adreça 169.254.12.7. Què vol dir?" explanation="Una IPv4 169.254.x.x és una adreça d’enllaç local; no acredita una concessió DHCP." options={[["Que el servidor DHCP li ha donat una adreça privada", false], ["Que s’ha assignat una IP d’enllaç local, no una concessió del nostre DHCP", true], ["Que la concessió ha caducat però encara funciona", false], ["Que hi ha un conflicte amb un altre equip", false]]} />
   <Question id="t1-1-afirmacions" type="multi" statement="Selecciona totes les afirmacions certes sobre DHCP" explanation="DHCP aporta una concessió temporal i opcions de xarxa; renovar no implica repetir tot el DORA." options={[["Cada concessió té una durada limitada.", true], ["El client tria lliurement la IP que vol.", false], ["Habitualment, el client comença a renovar a la meitat del temps de concessió.", true], ["Una reserva associa una MAC concreta a una IP concreta.", true], ["Una IP estàtica ha d'estar dins del rang dinàmic.", false]]} />
 </Quiz>
+
+## On ho faràs servir
+
+A l’[A1.2 · Servidor DHCP amb Kea](../../activitats/a1-2-dhcp-kea/) muntaràs un servidor com aquest i veuràs com un client rep la seva IP.
 
 ## Al currículum
 

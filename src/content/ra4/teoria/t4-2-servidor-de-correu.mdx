@@ -1,0 +1,138 @@
+---
+ref: T4.2
+title: "Com és per dins un servidor de correu"
+description: "Peces separades o servei únic, ports que ha d'obrir i on viu la configuració."
+minutes: 12
+---
+
+import CorreuCasos from "../../../components/CorreuCasos.astro";
+import CorreuCertificat from "../../../components/CorreuCertificat.astro";
+import CorreuPeces from "../../../components/CorreuPeces.astro";
+import CorreuPortes from "../../../components/CorreuPortes.astro";
+import CorreuTaula from "../../../components/CorreuTaula.astro";
+import CorreuTls from "../../../components/CorreuTls.astro";
+import Idea from "../../../components/Idea.astro";
+import Question from "../../../components/Question.astro";
+import Quiz from "../../../components/Quiz.astro";
+
+<Idea>
+
+Un servidor de correu fa dues feines, **transportar i desar**, i obre una porta per a cada conversa.
+
+</Idea>
+
+## Què sabràs fer en acabar
+
+- Distingir un servidor de **peces separades** d’un de **servei únic**.
+- Dir quins ports obre un servidor de correu i qui els fa servir.
+- Explicar per què es prefereix el 465 al 587.
+- Distingir un certificat autofirmat d’un de signat.
+- Dir on pot viure la configuració d’un servei.
+
+## Dues feines: juntes o separades
+
+A la [T4.1](../../teoria/t4-1-com-viatja-un-correu/) has vist que cal un MTA i un MDA. Cada producte tria si els reparteix o els ajunta:
+
+<CorreuPeces />
+
+<details class="fold">
+<summary>Aprofundeix: què hi perds amb un servei tot en un</summary>
+
+Stalwart, Mailcow o Mail-in-a-Box són per a organitzacions petites, com podria ser l’institut mateix. La contrapartida: si vols tocar una cosa que la consola web no mostra, no tens cap fitxer per obrir. Depens del que l’eina et deixi fer.
+
+</details>
+
+## Les portes del servidor
+
+Cada conversa té el seu port:
+
+<CorreuPortes />
+
+**No obris cap port que no calgui.** Cada port obert és una porta per vigilar.
+
+## Per què el 465 i no el 587?
+
+Tots dos serveixen perquè el client enviï. Canvia el moment en què comença el xifratge:
+
+<CorreuTls />
+
+Amb el **465** no hi ha cap tros de la conversa en clar. Per això és el que obren els servidors moderns.
+
+## On viu la configuració
+
+<CorreuTaula>
+
+| | Fitxer de text | Consola web |
+|---|---|---|
+| **Com es canvia** | Amb un editor, com `nano` | Des del navegador |
+| **On es desa** | Al fitxer mateix | En una base de dades |
+| **Exemple** | `named.conf` ([RA2](../../../ra2/)), `vsftpd.conf` ([RA3](../../../ra3/)) | Stalwart |
+
+</CorreuTaula>
+
+Un fitxer el pots copiar a una altra màquina. Els valors d’una base de dades s’han de gestionar amb les eines del servei, encara que també hi hagi algun fitxer auxiliar.
+
+## El certificat que ningú ha signat
+
+Sense un domini públic, el servidor es fa ell mateix un certificat **autofirmat**. Xifra igual, però ningú de confiança respon de qui és el servidor:
+
+<CorreuCertificat />
+
+<details class="fold">
+<summary>Aprofundeix: com es veu des del terminal</summary>
+
+```bash title="Terminal"
+echo | openssl s_client -connect mail.puigcastellar.internal:993 -quiet
+```
+
+```text title="Sortida"
+depth=0 CN=rcgen self signed cert
+verify error:num=18:self-signed certificate
+```
+
+Amb un domini públic, **ACME** (per exemple, Let’s Encrypt) aconseguiria un certificat signat i l’avís no sortiria.
+
+</details>
+
+## Cas pràctic: primer dia amb el servidor
+
+Quatre situacions que semblen errors. Mira què passa de debò:
+
+<CorreuCasos cases={[
+  { tone: "warn", clue: "«No trobo el fitxer de configuració»", title: "Potser no n’hi ha", text: "Hi ha productes que desen la configuració en una base de dades.", look: "entra a la consola web del servei." },
+  { tone: "ok", clue: "«El 587 no està obert»", title: "No està mal configurat", text: "El 465 fa la mateixa feina i xifra abans. Els manuals antics només parlen del 587.", look: "configura el client pel 465." },
+  { tone: "warn", clue: "«El client avisa del certificat»", title: "La connexió sí que va xifrada", text: "El que falla és la identitat: ningú respon de qui és el servidor.", look: "al laboratori, accepta l’excepció." },
+  { tone: "ko", clue: "«He afegit un port i no respon»", title: "Falta aplicar el canvi", text: "Amb la majoria de servidors, el port nou no s’obre sol.", look: "reinicia el servei." },
+]} />
+
+## Resum
+
+- MTA i MDA poden ser **dos programes** (Postfix i Dovecot) o **un de sol** (Stalwart).
+- Ports: **25** entre servidors; **465**, **993** i **995** per al client.
+- El **465** xifra des del principi.
+- Un certificat **autofirmat** xifra, però no demostra qui és el servidor.
+- La configuració viu en **fitxers** o en una **base de dades** amb consola web.
+
+## Comprova el que has après
+
+<Quiz>
+  <Question id="t4-2-peces" type="single" statement="Què vol dir que un servidor de correu sigui de «servei únic»?" explanation="Es poden separar transport i bústies en productes diferents o integrar-los en un servei." options={[["Que un sol programa fa d'MTA i d'MDA alhora", true], ["Que només admet un compte d'usuari", false], ["Que només obre un port", false], ["Que no necessita cap tipus de xifratge", false]]} />
+  <Question id="t4-2-config" type="single" statement="Un servei guarda la configuració en una base de dades i es toca des d'una consola web. Quina conseqüència té?" explanation="Una consola web no implica absència de fitxers auxiliars; cal gestionar cada dada amb les eines suportades." options={[["Que la configuració es perd en reiniciar", false], ["Que els valors desats a la base de dades s’han de gestionar amb les eines del servei; això no exclou fitxers auxiliars", true], ["Que no es pot fer cap còpia de seguretat", false], ["Que deixa de necessitar contrasenya d'administrador", false]]} />
+  <Question id="t4-2-ports" type="single" statement="Quins ports fa servir un client de correu contra un servidor modern?" explanation="Un port escoltant només acredita un listener: encara cal provar autenticació i lliurament." options={[["587 i 143", false], ["25 i 110", false], ["465 i 993", true], ["8080 i 443", false]]} />
+  <Question id="t4-2-autofirmat" type="single" statement="El client avisa que el certificat del servidor és autofirmat. Què vol dir exactament?" explanation="Un certificat autofirmat pot xifrar; el client encara ha de validar el nom i establir confiança." options={[["Que la connexió viatja en clar", false], ["Que la connexió va xifrada, però cap autoritat de confiança acredita qui és el servidor", true], ["Que el certificat ha caducat", false], ["Que el servidor no admet TLS", false]]} />
+</Quiz>
+
+## On ho faràs servir
+
+A l’[A4.1 · El correu intern del centre](../../activitats/a4-1-servidor-de-correu/) muntaràs el servidor amb Stalwart. Tens tots els passos a la [G4.1](../../guies/g4-1-stalwart/).
+
+## Al currículum
+
+<details class="fold">
+<summary>Mostra els criteris</summary>
+
+**Contingut 4.2** Protocols i serveis de descàrrega de correu.
+
+**CA 4.1** Descriu els protocols que intervenen en l'enviament i la recollida del correu electrònic.
+
+</details>

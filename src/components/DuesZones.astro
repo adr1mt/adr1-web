@@ -1,0 +1,47 @@
+---
+// Forward and reverse zone answer opposite questions about the same machine, and
+// how the reverse name is built by turning the network octets around.
+---
+
+<div class="zones">
+  <ul class="pair">
+    <li>
+      <b>Zona directa</b>
+      <span class="ask">«Quina IP té <code>ns1</code>?»</span>
+      <span class="zone">adria.internal</span>
+      <span class="rec">ns1 IN A 192.168.1.8</span>
+    </li>
+    <li>
+      <b>Zona inversa</b>
+      <span class="ask">«Quin nom té la <code>192.168.1.8</code>?»</span>
+      <span class="zone">1.168.192.in-addr.arpa</span>
+      <span class="rec">8 IN PTR ns1.adria.internal.</span>
+    </li>
+  </ul>
+  <p class="turn">
+    <span class="lead">La xarxa <b>192.168.1</b>.0/24, girada:</span>
+    <span class="net"><i class="o1">192</i>.<i class="o2">168</i>.<i class="o3">1</i></span>
+    <span class="arrow" aria-hidden="true">→</span>
+    <span class="net"><i class="o3">1</i>.<i class="o2">168</i>.<i class="o1">192</i>.in-addr.arpa</span>
+  </p>
+</div>
+
+<style>
+  .zones { margin: 1.5rem 0; }
+  .pair { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.75rem; }
+  .pair li { display: grid; gap: 0.25rem; align-content: start; margin: 0; padding: 1rem 1.125rem; border-radius: 0.75rem; background: var(--bg-soft); font-size: 0.9375rem; line-height: 1.5; }
+  .pair li:first-child { background: var(--accent-soft); }
+  .pair b { font-size: 1.0625rem; }
+  .pair .ask code { padding: 0; background: none; }
+  .zone { font: 700 1rem/1.6 var(--font-mono); color: var(--accent-high); overflow-wrap: anywhere; }
+  .rec { font: 0.875rem/1.6 var(--font-mono); color: var(--muted); overflow-wrap: anywhere; }
+  .zones .turn { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.75rem; margin: 1.25rem 0 0; line-height: 1.6; }
+  .lead { flex: 1 0 100%; font-size: 0.9375rem; }
+  .net { font: 1.0625rem/1.6 var(--font-mono); }
+  .net i { font-style: normal; font-weight: 700; }
+  /* Same colour, same octet: what moves is only the position. */
+  .o1 { color: var(--accent-high); }
+  .o2 { color: var(--ok); }
+  .o3 { color: var(--warn); }
+  @media (min-width: 48rem) { .pair { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+</style>

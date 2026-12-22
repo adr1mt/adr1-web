@@ -1,7 +1,7 @@
 # M7 Serveis de xarxa · piloto Astro
 
-Nueva versión de la web del módulo 0227 (CFGM SMX): **RA1 (DHCP)**, **RA2 (DNS)**, **RA3 (FTP, en curso)**,
-un **blog** de recomendaciones y la infraestructura común. RA4–RA8 no tienen
+Nueva versión de la web del módulo 0227 (CFGM SMX): **RA1 (DHCP)**, **RA2 (DNS)**, **RA3 (FTP, en curso)**, **RA4 (correo)**,
+un **blog** de recomendaciones y la infraestructura común. RA5–RA8 no tienen
 web pública (el repositorio `m7-serveis-en-xarxa-web` se borró el 19/10/2026)
 y no se enlazan desde ninguna página (el texto puede nombrarlos, sin enlace); se
 migran uno a uno cuando el usuario lo pida. El orden de las actividades del RA1
@@ -20,7 +20,7 @@ Herramientas (`/herramientas/`, utilidades en el navegador; de momento IPCalc).
 ## Arquitectura
 
 - Astro estático, una sola aplicación, sin framework de cliente ni Tailwind.
-  JavaScript solo para tema, menú, copiar código, TOC activo, test y búsqueda.
+  JavaScript solo para tema, menú, copiar código, TOC activo, test, búsqueda y diagramas interactivos.
 - `src/content/raN/{teoria,guies,activitats}/*.mdx`: el contenido, en una sola
   colección `ra`. La primera carpeta es el RA, la segunda la sección, y `ref`
   (T1.1, G2.1, A2.3) da el orden. Sidebar, índice del RA y anterior/siguiente se
@@ -40,6 +40,13 @@ Herramientas (`/herramientas/`, utilidades en el navegador; de momento IPCalc).
   (actiu/passiu con pestañas CSS) `Chroot` (disco real frente a lo que ve el usuario), `QuiEntra` (local, anònim
   o denegat), `Limits` (límites de vsftpd), `XifratCompara` (FTP vs FTPS vs SFTP: puertos, capas,
   qué ve una captura) y `DiagnosticFtp` (escalera de diagnóstico, de la red al canal de datos).
+  Teoría en formato visual (T1.x a T4.x); los interactivos llevan JS y sin él el contenido sigue legible:
+  - Común: `Idea` (idea clave bajo el título).
+  - RA1: `Dora`, `Mascara` y `Paquet` (interactivos), `QuatreDades`, `Concessio`, `TresManeres`, `Avaria`, `DuesAdreces`, `RangXarxa`, `Capes`, `Pistes`.
+  - RA2: `CamiConsulta`, `ArbreDns` y `SerialProva` (interactivos), `CanviTtl`, `DosPapers`, `DuesZones`, `PuntFinal`, `ZonaAnatomia` (misma zona que la G2.1), `PistesDns`.
+  - RA3: `CapturaFtp`, `CodisFtp`, `TextBinari`, `RegistreFtp`, `TriaXifrat`, `PistesFtp`.
+  - RA4: los `Correu*` (viaje, papeles, puertos, TLS, alias, relay…); `CorreuTaula` envuelve tablas pequeñas y `CorreuCasos` son las averías.
+  - Averías: antes de crear otro componente de pistas, reutiliza `Pistes`, `PistesDns`, `PistesFtp` o `CorreuCasos`.
   Los bloques de código llevan título: ```` ```bash title="Terminal" ````.
   La salida de terminal con colores (`ip -c a`, `systemctl status`) va en ```` ```ansi ````
   con los códigos de escape reales (carácter ESC): `1;36` cian, `1;33` amarillo, `1;35` magenta,
@@ -58,11 +65,19 @@ Herramientas (`/herramientas/`, utilidades en el navegador; de momento IPCalc).
   (HTML). El MDX es una copia convertida: un cambio allí hay que
   traerlo aquí a mano.
 - Teoría explica el servicio, guía documenta un producto, actividad es un encargo
-  con comprobaciones. No se resume ni se inventa contenido pedagógico.
+  con comprobaciones. No se inventa contenido pedagógico.
+- Formato visual de la teoría (DUA), en las teorías del RA1 al RA4: idea clave, un visual por concepto y una síntesis
+  corta a la vista. Un `<details class="fold">` «Aprofundeix: …» solo
+  si añade algo nuevo; lo repetido se quita (queda en git y en el repo privado). Al final, enlace a la
+  actividad donde se usa. Las preguntas del test van siempre juntas al final, nunca entre la teoría.
+  `minutes` en el frontmatter es el tiempo estimado. En las páginas con este formato manda la web, no
+  el HTML del repo privado. Guías y actividades no se resumen hasta que el usuario lo pida.
+
+- Maquetas de revisión en `maquetas/raN/` (ignoradas por git): nunca se publican.
 
 ## Calidad
 
-- Calma visual: nada de tarjetas dentro de tarjetas, gradientes, sombras grandes ni iconos decorativos.
+- Calma visual: el color y el movimiento solo si explican algo (quién habla, qué cambia); nada de tarjetas dentro de tarjetas, gradientes, sombras grandes ni iconos decorativos.
 - Sin scroll horizontal a 320 px; tema claro y oscuro revisados los dos.
 - Antes de dar algo por bueno: `npm run check`, `npm run build` y revisión en navegador con `npm run preview`.
 

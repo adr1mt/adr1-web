@@ -1,0 +1,42 @@
+---
+// Who decides the IP: typed by hand, picked from the pool, or reserved.
+---
+
+<ul class="ways">
+  <li>
+    <b>Manual</b>
+    <span class="path">Tu <i aria-hidden="true">→</i> equip</span>
+    <span>L’escrius a l’equip. No fa servir DHCP.</span>
+    <span class="eg">Exemple: el nostre servidor DHCP</span>
+    <strong>IP fixa</strong>
+  </li>
+  <li class="dhcp">
+    <b>DHCP sense reserva</b>
+    <span class="path">Rang <i aria-hidden="true">→</i> equip</span>
+    <span>El servidor tria una IP lliure del rang (<em>pool</em>).</span>
+    <span class="eg">Exemple: el portàtil d’un alumne</span>
+    <strong>IP que pot canviar</strong>
+  </li>
+  <li class="dhcp">
+    <b>DHCP amb reserva</b>
+    <span class="path">MAC <i aria-hidden="true">→</i> IP <i aria-hidden="true">→</i> equip</span>
+    <span>El servidor reconeix l’equip, per exemple per la MAC, i li dona sempre la seva.</span>
+    <span class="eg">Exemple: una impressora</span>
+    <strong>IP estable</strong>
+  </li>
+</ul>
+
+<style>
+  .ways { list-style: none; margin: 1.5rem 0; padding: 0; display: grid; gap: 0.75rem; }
+  .ways li {
+    display: flex; flex-direction: column; gap: 0.375rem; margin: 0; padding: 1rem 1.125rem;
+    border-radius: 0.75rem; background: var(--bg-soft); font-size: 0.9375rem; line-height: 1.45;
+  }
+  .ways .dhcp { background: var(--accent-soft); }
+  .ways b { font-size: 1rem; }
+  .path { font: 0.9375rem/1.6 var(--font-mono); color: var(--accent-high); }
+  .path i { font-style: normal; }
+  .eg { color: var(--muted); }
+  .ways strong { margin-top: auto; padding-top: 0.375rem; }
+  @media (min-width: 48rem) { .ways { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+</style>

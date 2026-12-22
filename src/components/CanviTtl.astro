@@ -1,0 +1,40 @@
+---
+// An IP change seen by two machines while the old answer is still cached.
+// Example with a one-hour TTL.
+const moments = [
+  { t: '9.30', text: 'L’equip A pregunta el nom i es guarda la resposta una hora.', a: 'IP antiga' },
+  { t: '10.00', text: '<b>Canvies la IP a la zona.</b> L’equip A no se n’assabenta.', a: 'IP antiga' },
+  { t: '10.10', text: 'L’equip B pregunta per primera vegada i ja rep la nova.', a: 'IP antiga', b: 'IP nova' },
+  { t: '10.30', text: 'El TTL de l’equip A s’acaba. Torna a preguntar.', a: 'IP nova', b: 'IP nova' },
+];
+---
+
+<ol class="canvi">
+  {moments.map((m) => (
+    <li>
+      <b class="time">{m.t}</b>
+      <span set:html={m.text} />
+      <span class="sees">
+        <span class:list={{ fresh: m.a === 'IP nova' }}>A: {m.a}</span>
+        {m.b && <span class="fresh">B: {m.b}</span>}
+      </span>
+    </li>
+  ))}
+</ol>
+
+<style>
+  .canvi { list-style: none; margin: 1.5rem 0; padding: 0; display: grid; }
+  .canvi li { position: relative; display: grid; gap: 0.25rem; align-content: start; margin: 0; padding: 0 0 1.5rem 1.75rem; font-size: 0.9375rem; line-height: 1.5; }
+  .canvi li:last-child { padding-bottom: 0; }
+  .canvi li::before { content: ''; position: absolute; z-index: 1; left: 0; top: 0.25rem; width: 1rem; height: 1rem; border-radius: 50%; background: var(--accent); }
+  .canvi li:not(:last-child)::after { content: ''; position: absolute; left: 0.4375rem; top: 0.75rem; bottom: -0.5rem; width: 2px; background: var(--accent); }
+  .time { font: 700 1rem/1.5 var(--font-mono); }
+  .sees { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; font-family: var(--font-mono); font-size: 0.875rem; color: var(--warn); }
+  .sees .fresh { color: var(--ok); font-weight: 700; }
+  @media (min-width: 48rem) {
+    .canvi { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .canvi li, .canvi li:last-child { padding: 1.75rem 1.25rem 0 0; grid-template-rows: auto 1fr auto; }
+    .canvi li:not(:last-child)::after { left: 0; right: 0; top: 0.6875rem; bottom: auto; width: auto; height: 2px; }
+    .sees { flex-direction: column; min-height: 2.75rem; }
+  }
+</style>

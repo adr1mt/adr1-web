@@ -2,124 +2,111 @@
 ref: T3.2
 title: "Comptes, accés anònim i límits"
 description: "Qui entra al servidor, fins on arriba i quant se'n pot endur."
+minutes: 11
 ---
 
-import Callout from "../../../components/Callout.astro";
 import Chroot from "../../../components/Chroot.astro";
+import Idea from "../../../components/Idea.astro";
 import Limits from "../../../components/Limits.astro";
+import PistesFtp from "../../../components/PistesFtp.astro";
 import QuiEntra from "../../../components/QuiEntra.astro";
+import RegistreFtp from "../../../components/RegistreFtp.astro";
 import Question from "../../../components/Question.astro";
 import Quiz from "../../../components/Quiz.astro";
 
+<Idea>
+
+Cadascú entra amb el **seu compte**, es queda a la **seva carpeta** i té uns **límits**.
+
+</Idea>
+
 ## Què sabràs fer en acabar
 
-- Explicar què guanyes **engabiant** un usuari al seu directori.
-- Crear usuaris i grups pensats per a accés remot.
+- Decidir **qui** pot entrar al servidor i amb quin compte.
+- Explicar per què cal un compte per persona.
 - Tancar cada usuari al seu directori amb **chroot**.
-- Decidir _qui_ pot entrar amb una llista blanca.
-- Comprovar el servei i llegir-ne el registre.
+- Publicar fitxers amb accés **anònim** sense riscos.
+- Distingir els **límits** del servei de les **quotes** de disc.
 
-## Engabiar l'usuari: chroot
+## Qui entra i on va a parar
 
-Sense `chroot_local_user`, qui entra per FTP es pot moure per **tot el sistema de fitxers**: pot baixar-se `/etc/passwd` o llegir els directoris dels companys. Té els permisos del seu compte, i això és massa.
-
-Un **chroot** canvia quin directori és l'arrel per a aquella sessió. L'usuari veu el seu directori personal com si fos `/` i no en pot sortir: el `cd ..` no el porta enlloc.
-
-<Chroot />
-
-És la diferència entre un compte de servei i un compte de sistema. Un usuari d'FTP no ha de poder passejar per la màquina.
-
-## El compte compartit de la petita empresa
-
-Un muntatge que es veu molt: un sol compte d'FTP, la contrasenya apuntada en un correu antic, i tothom hi entra. Proveïdors, clients i l'informàtic que va marxar fa dos anys.
-
-El dia que apareix un fitxer esborrat no hi ha manera de saber qui ha estat: el registre diu sempre el mateix nom. I quan algú deixa l'empresa, o es canvia la contrasenya a tothom o no es canvia a ningú.
-
-Un compte per persona no és burocràcia: és l'única cosa que fa que el registre serveixi per a alguna cosa i que donar de baixa un usuari sigui una ordre i prou.
-
-## Qui és l'usuari anònim
-
-L'accés anònim vol dir entrar sense compte: l'usuari escriu `anonymous` o `ftp` i, com a contrasenya, el seu correu o el que li sembli. Ningú no el comprova.
-
-Per dins no hi ha cap màgia. El servidor executa aquella sessió amb el compte del sistema `ftp`, que el paquet crea en instal·lar-se amb el directori `/srv/ftp`, i la tanca dins d'aquell directori sempre, sense haver de dir res.
-
-Serveix per publicar: manuals, controladors, imatges d'instal·lació. Tot allò que vols que qualsevol es pugui baixar sense demanar permís.
-
-Amb comptes propis, anònim i una llista d'autoritzats, cada sessió acaba en un lloc diferent:
+Quan algú es connecta, el servidor mira amb quin nom entra. Una **llista blanca** diu quins comptes poden passar, i la resta es rebutja. Cada sessió acaba en un lloc diferent:
 
 <QuiEntra />
 
-## Posar fre: connexions, velocitat i temps
+## Un compte per persona
 
-Els límits controlen sessions, velocitat i temps d’inactivitat. Alguns són globals i altres depenen del perfil. El límit de connexions per IP d’una instància FTP pot ser comú a anònims i comptes autenticats; consulta les possibilitats del producte a [G3.1](../../guies/g3-1-vsftpd/).
+A moltes empreses petites hi ha un sol compte d'FTP, amb la contrasenya apuntada en un correu antic. L'usen proveïdors, clients i l'informàtic que va marxar fa dos anys. Un dia desapareix un fitxer i mires el registre:
 
-La configuració concreta del producte es documenta a [G3.1](../../guies/g3-1-vsftpd/). Aquí importa identificar els permisos, límits i serveis que s’han de permetre o restringir.
+<RegistreFtp />
 
-Les velocitats van en **bytes** per segon, no en bits: `512000` són 500 KB/s.
+## La gàbia: chroot
+
+Sense gàbia, qui entra per FTP es pot moure per **tot el sistema de fitxers**. Pot baixar-se `/etc/passwd` o llegir els directoris dels companys, fins on li deixin els permisos del seu compte.
+
+Un **chroot** canvia quin directori és l'arrel d'aquella sessió. L'usuari veu el seu directori com si fos `/` i no en pot sortir. En vsftpd s'activa amb `chroot_local_user=YES`.
+
+<Chroot />
+
+**L'arrel de la gàbia no pot ser escrivible** per qui hi queda tancat: el servei s'hi nega. Per això a dins hi ha una carpeta on sí que pot escriure.
+
+## L'accés anònim: publicar sense comptes
+
+L'usuari escriu `anonymous` o `ftp` i, com a contrasenya, el seu correu o el que vulgui. Ningú no ho comprova. Serveix per publicar manuals, controladors o imatges d'instal·lació.
+
+Per dins, el servidor fa servir el compte del sistema `ftp`, que es crea en instal·lar el paquet. La sessió queda sempre tancada a `/srv/ftp`, sense haver de configurar res.
+
+**Anònim vol dir només lectura.** Si has de rebre fitxers de fora, fes un compte amb nom, encara que sigui temporal.
+
+<details class="fold">
+<summary>Aprofundeix: la carpeta pública que va acabar sent un magatzem</summary>
+
+Quan tothom tenia FTP anònim, era habitual deixar una carpeta _incoming_ on qualsevol podia deixar fitxers. La idea era rebre feina de fora sense donar comptes.
+
+Els robots que rastregen Internet hi van trobar un negoci: pel·lícules i programari pirata emmagatzemats gratis. L'amplada de banda i la responsabilitat legal eren del propietari del servidor.
+
+</details>
+
+## Els límits: sessions, velocitat i temps
+
+Posa'ls des del primer dia. Sense límits, una sola persona pot ocupar tot l'ample de banda.
 
 <Limits />
 
-## Les quotes no són cosa del servidor FTP
+Compte amb les unitats: les velocitats van en **bytes** per segon, no en bits. `512000` són 500 KiB/s.
 
-Cap opció del servidor FTP limita _l'espai en disc_ que ocupa un usuari. Els límits del servidor són de velocitat i de sessions; l'espai el controla el sistema de fitxers.
+### L'espai en disc no el limita l'FTP
 
-Això es fa amb el paquet `quota`: es marca la partició amb l'opció `usrquota` a `/etc/fstab`, i després s'assigna a cada usuari un màxim de blocs amb `setquota`. `repquota` mostra com va cadascú.
+Els límits del servidor són de velocitat i de sessions. L'espai que ocupa cada usuari el controla el sistema de fitxers, amb les **quotes**. Valen igual per a l'FTP, el correu o una carpeta compartida.
 
-És feina del sistema operatiu, no del servei, i val igual per a l'FTP, el correu o una carpeta compartida.
+<details class="fold">
+<summary>Aprofundeix: com es posa una quota</summary>
 
-## El directori públic que va acabar sent un magatzem
+1. Instal·les el paquet `quota`.
+2. Marques la partició amb l'opció `usrquota` a `/etc/fstab`.
+3. Assignes a cada usuari un màxim de blocs amb `setquota`.
+4. Mires com va cadascú amb `repquota`.
 
-Als anys en què tothom tenia FTP anònim era habitual deixar una carpeta _incoming_ perquè la gent hi deixés fitxers. La idea era rebre feina de fora sense donar comptes.
+</details>
 
-Els robots que rastregen Internet buscant carpetes anònimes escrivibles ho van convertir en un negoci: pel·lícules i programari pirata emmagatzemats gratis, amb l'ample de banda i la responsabilitat legal del propietari del servidor.
+## Cas pràctic: «Hem heretat un servidor FTP»
 
-Per això la regla és **anònim de només lectura**. Si has de rebre fitxers de fora, fes un compte amb nom, encara que sigui temporal.
+Una empresa et passa un servidor muntat amb presses i quatre queixes. Totes tenen a veure amb una gàbia, un permís o un límit que falta:
 
-## Bones pràctiques
-
-<Callout kind="bones pràctiques">
-
-- **Un compte per persona**: amb un compte compartit no se sap mai qui ha esborrat què.
-- **L'arrel de la gàbia, de només lectura**; qui hi entra escriu en una carpeta de dins.
-- **L'anònim, només de lectura** si no vols que et facin de magatzem.
-- **Posa límits des del primer dia**: connexions, velocitat i temps d'inactivitat.
-- **Les quotes de disc són del sistema**, no del servei: si no vols que s'ompli, posa-les-hi.
-
-</Callout>
-
-## Problemes
-
-### L'usuari veu tot el sistema de fitxers
-
-**Causa** No s'ha engabiat: entra al seu directori però en pot pujar.
-
-**Solució** Activa la gàbia i comprova-ho des del client amb un canvi de directori cap amunt.
-
-### El servei no arrenca després d'activar la gàbia
-
-**Causa** L'arrel de la gàbia és escrivible per l'usuari que hi queda tancat, i això no s'accepta.
-
-**Solució** Deixa l'arrel de només lectura i dona-li una subcarpeta on escriure.
-
-### El directori públic s'omple de fitxers de tothom
-
-**Causa** L'accés anònim s'ha deixat amb permís d'escriptura.
-
-**Solució** Públic vol dir de lectura; si algú hi ha de deixar coses, que ho faci amb compte propi.
-
-### Una sola persona ocupa tot l'ample de banda
-
-**Causa** No hi ha cap límit de velocitat ni de connexions simultànies.
-
-**Solució** Limita les sessions per IP i la velocitat per sessió.
+<PistesFtp items={[
+  { sign: "«Veig les carpetes de tothom»", cause: "L’usuari no està engabiat", text: "Entra al seu directori, però en pot pujar.", look: "activa la gàbia i comprova-ho des del client amb <code>cd ..</code>" },
+  { sign: "«He activat la gàbia i ara no entra ningú»", cause: "L’arrel de la gàbia és escrivible per l’usuari", text: "El client rep <code>500 OOPS: vsftpd: refusing to run with writable root inside chroot()</code>.", look: "deixa l’arrel de només lectura i dona-li una subcarpeta on escriure." },
+  { sign: "«La carpeta pública és plena de fitxers estranys»", cause: "L’anònim té permís d’escriptura", look: "deixa’l de només lectura. Qui hagi de deixar fitxers, amb compte propi." },
+  { sign: "«Quan en Joan baixa fitxers, la resta no podem»", cause: "No hi ha límit de velocitat ni de connexions", look: "limita les sessions per IP i la velocitat per sessió." },
+]} />
 
 ## Resum
 
-- El **chroot** tanca l'usuari dins de la seva carpeta: no en pot sortir.
-- L'arrel d'una gàbia **no pot ser escrivible** per qui hi queda tancat.
-- L'accés **anònim** treballa amb un compte del sistema sense contrasenya.
-- Un directori públic ha de ser de **només lectura**, o s'omple de tot.
-- Els **límits** de connexions i velocitat són del servei; les **quotes** de disc, del sistema de fitxers.
+- **Un compte per persona**: si no, el registre no serveix de res.
+- El **chroot** tanca l'usuari a la seva carpeta, i l'arrel **no pot ser escrivible**.
+- L'**anònim** treballa amb el compte `ftp`, a `/srv/ftp`, i només llegeix.
+- Els **límits** de sessions, velocitat i temps són del servei.
+- Les **quotes** de disc són del sistema de fitxers.
 
 ## Comprova el que has après
 
@@ -129,6 +116,13 @@ Per això la regla és **anònim de només lectura**. Si has de rebre fitxers de
   <Question id="t3-2-arrel" type="single" statement="Per què <code>/srv/ftp</code> no pot ser escrivible?" explanation="L’arrel de la gàbia ha de complir els requisits del servei; l’escriptura es dona en una carpeta interior." options={[["Perquè si no, no es pot llegir", false], ["Perquè el servei es nega a fer un chroot sobre una arrel escrivible", true], ["Perquè el sistema de fitxers no ho permet", false], ["Perquè aleshores caldria activar el mode passiu", false]]} />
   <Question id="t3-2-quota" type="single" statement="Vols que cap usuari ocupi més d'1 GB al servidor. Què fas servir?" explanation="La quota limita l’espai ocupat; els límits de velocitat o sessions controlen altres recursos." options={[["<code>local_max_rate</code>", false], ["<code>max_per_ip</code>", false], ["Les quotes del sistema de fitxers", true], ["<code>anon_umask</code>", false]]} />
 </Quiz>
+
+## On ho faràs servir
+
+- A l'[A3.1 · Servidor FTP per a l'equip](../../activitats/a3-1-servidor-ftp/), els comptes, la llista i la gàbia.
+- A l'[A3.2 · Repositori públic i límits](../../activitats/a3-2-ftp-public-i-limits/), l'accés anònim i els límits.
+
+La configuració pas a pas és a la guia [G3.1](../../guies/g3-1-vsftpd/).
 
 ## Al currículum
 

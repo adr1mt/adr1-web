@@ -1,0 +1,178 @@
+---
+ref: T4.1
+title: "Com viatja un correu electrònic"
+description: "Els actors, els protocols i el camí exacte que segueix un missatge del remitent al destinatari."
+minutes: 15
+---
+
+import Callout from "../../../components/Callout.astro";
+import CorreuCasos from "../../../components/CorreuCasos.astro";
+import CorreuDialeg from "../../../components/CorreuDialeg.astro";
+import CorreuImapPop from "../../../components/CorreuImapPop.astro";
+import CorreuPapers from "../../../components/CorreuPapers.astro";
+import CorreuPorts from "../../../components/CorreuPorts.astro";
+import CorreuViatge from "../../../components/CorreuViatge.astro";
+import Idea from "../../../components/Idea.astro";
+import Question from "../../../components/Question.astro";
+import Quiz from "../../../components/Quiz.astro";
+
+<Idea>
+
+El teu programa dona el correu al teu servidor. El teu servidor **pregunta al DNS** on és el del destinatari i l’hi porta.
+
+</Idea>
+
+## Què sabràs fer en acabar
+
+- Distingir el **MUA**, el **MTA** i el **MDA**, amb un exemple de cada un.
+- Explicar el viatge d’un missatge, amb la consulta al DNS.
+- Associar cada protocol amb el seu port.
+- Explicar la diferència entre **IMAP** i **POP3**.
+- Llegir una conversa SMTP.
+
+## Tres papers
+
+Cap correu viatja sol. Sempre hi intervenen tres tipus de programari:
+
+<CorreuPapers />
+
+Postfix i Dovecot són programes separats que s’instal·len a la mateixa màquina. Altres, com el Stalwart de la [T4.2](../../teoria/t4-2-servidor-de-correu/), fan les dues feines. Continuen sent dos papers.
+
+## El viatge d’un correu
+
+`anna@puigcastellar.internal` escriu a `bruno@personal.internal`. El programa d’Anna no sap on és Bruno: només parla amb el seu servidor.
+
+<CorreuViatge />
+
+- **MX** diu el _nom_ del servidor de correu i la seva **prioritat**. El número més baix és el preferit; els altres queden de reserva.
+- **A** dona la _IP_ d’aquest nom, com amb qualsevol altre registre del [RA2](../../../ra2/).
+
+<details class="fold">
+<summary>Aprofundeix: i si el domini no té MX?</summary>
+
+SMTP pot provar l’adreça A o AAAA del mateix domini. Però això no garanteix que hi hagi un servidor escoltant ni que accepti el correu. Per això cal configurar sempre els MX.
+
+</details>
+
+## Un port per a cada tram
+
+<CorreuPorts />
+
+<Callout kind="recordatori">
+
+Al laboratori fem servir el **465** per enviar i el **993** per llegir. No obris el 587 ni el 143 a Stalwart en aquestes pràctiques.
+
+</Callout>
+
+## IMAP o POP3: es queda o es baixa
+
+La diferència no és de seguretat. És **on viu el correu** després de llegir-lo:
+
+<CorreuImapPop />
+
+Per això, amb IMAP, el mòbil, el portàtil i el webmail mostren els mateixos correus: tots miren el mateix servidor.
+
+## Una conversa SMTP per dins
+
+Com amb FTP a la [T3.1](../../../ra3/teoria/t3-1-ftp-fonaments/), darrere de «s’ha enviat el correu» hi ha un diàleg amb ordres i codis:
+
+<CorreuDialeg />
+
+Els codis **2xx** volen dir que tot va bé. El **354** vol dir que el servidor espera el contingut. Cap d’aquestes ordres xifra res: per això s’hi afegeix **TLS**.
+
+<details class="fold">
+<summary>Aprofundeix: la conversa sencera, tal com viatja</summary>
+
+```text title="Terminal"
+220 mail.personal.internal ESMTP Postfix
+EHLO puigcastellar.internal
+250-mail.personal.internal
+250-PIPELINING
+250-STARTTLS
+250 SMTPUTF8
+MAIL FROM:<anna@puigcastellar.internal>
+250 2.1.0 Ok
+RCPT TO:<bruno@personal.internal>
+250 2.1.5 Ok
+DATA
+354 Envia el contingut i acaba amb <CRLF>.<CRLF>
+Subject: Reunió de dimarts
+# ... capçaleres i cos del missatge ...
+.
+250 2.0.0 Ok: queued as A1B2C3
+QUIT
+221 2.0.0 Bye
+```
+
+</details>
+
+## Mira-ho en un domini real
+
+Aquí no configures res: només preguntes al DNS.
+
+1. **Instal·la les eines de consulta.** A Ubuntu 26.04, `dig` és al paquet `bind9-dnsutils`:
+
+   ```bash title="Terminal"
+   sudo apt update
+   sudo apt install -y bind9-dnsutils
+   ```
+
+2. **Mira els registres MX d’un domini.** Els trobaràs a la secció `ANSWER`, cadascun amb la seva prioritat:
+
+   ```bash title="Terminal"
+   dig MX wikipedia.org
+   ```
+
+3. **Prova’n un amb servidors de reserva.** En surten cinc: primer s’intenta el de prioritat més baixa.
+
+   ```bash title="Terminal"
+   dig MX gmail.com
+   ```
+
+4. **Busca la IP del servidor.** Sense IP no s’hi pot connectar ningú:
+
+   ```bash title="Terminal"
+   dig A gmail-smtp-in.l.google.com
+   ```
+
+## Cas pràctic: «El correu no va»
+
+Tres avisos que pots rebre i per on començar:
+
+<CorreuCasos cases={[
+  { tone: "ko", clue: "«No puc enviar»", title: "El client està configurat pel port 25", text: "El 25 és per a la conversa entre servidors.", look: "posa el 465 (o el 587) al client." },
+  { tone: "warn", clue: "«Ningú de fora ens escriu»", title: "Potser el domini no té registre MX", text: "El registre A sol no garanteix que el correu arribi.", look: "comprova’l amb dig MX i configura’l." },
+  { tone: "ok", clue: "«Al mòbil no hi surten»", title: "El portàtil els ha baixat amb POP3", text: "Amb POP3, els missatges ja no són al servidor.", look: "configura els dispositius amb IMAP." },
+]} />
+
+## Resum
+
+- **MUA** escriu i llegeix, **MTA** transporta, **MDA** desa.
+- El servidor consulta primer el registre **MX** i després l’**A**.
+- Enviar: **465** o 587. Entre servidors: **25**.
+- **IMAP** (993) deixa el correu al servidor. **POP3** (995) el baixa.
+- Un servidor ha de rebre correu per als seus usuaris, però no reenviar el de desconeguts. Ho veuràs a la [T4.3](../../teoria/t4-3-alies-imap-i-abus/).
+
+## Comprova el que has après
+
+<Quiz>
+  <Question id="t4-1-actors" type="single" statement="Quin dels tres actors és Dovecot, en un servidor típic?" explanation="El client prepara el correu; els agents de transport l’encaminen i el receptor el desa a la bústia." options={[["MUA", false], ["MTA", false], ["MDA", true], ["Cap dels tres: és un client de correu", false]]} />
+  <Question id="t4-1-ports" type="single" statement="Un client de correu envia un missatge des de casa cap al seu propi servidor. Quin port fa servir?" explanation="El laboratori usa 465 per enviar autenticat i 993 per recollir amb IMAP xifrat; el 25 connecta MTA." options={[["25", false], ["587", true], ["143", false], ["995", false]]} />
+  <Question id="t4-1-imap-pop3" type="single" statement="Per què avui la majoria de serveis fan servir IMAP en lloc de POP3?" explanation="IMAP sincronitza la bústia del servidor; POP3 està orientat a descarregar missatges." options={[["Perquè IMAP no necessita cap connexió a Internet", false], ["Perquè el correu es queda al servidor i es manté sincronitzat entre dispositius", true], ["Perquè POP3 no permet enviar correu", false], ["Perquè IMAP no fa servir cap port fix", false]]} />
+  <Question id="t4-1-mx" type="single" statement="Un servidor vol entregar un correu a un domini extern. Quin és el primer pas al DNS?" explanation="SMTP cerca habitualment MX i després les adreces dels receptors; sense MX hi ha un fallback A/AAAA." options={[["Consultar directament el registre A del domini", false], ["Consultar el registre MX del domini", true], ["Consultar el registre MX del seu propi domini", false], ["Connectar-se pel port 587 sense consultar el DNS", false]]} />
+</Quiz>
+
+## On ho faràs servir
+
+A l’[A4.1 · El correu intern del centre](../../activitats/a4-1-servidor-de-correu/) muntaràs un servidor i faràs que dos comptes s’escriguin. Abans, a la [T4.2](../../teoria/t4-2-servidor-de-correu/) veuràs com és un servidor per dins.
+
+## Al currículum
+
+<details class="fold">
+<summary>Mostra els criteris</summary>
+
+**Contingut 4.2** Protocols i serveis de descàrrega de correu.
+
+**CA 4.1** Descriu els protocols que intervenen en l'enviament i la recollida del correu electrònic.
+
+</details>

@@ -1,0 +1,27 @@
+---
+// Life of a DHCP lease on a line: granted, renewed at half time, expired.
+// Example with an 8-hour lease.
+---
+
+<ol class="lease">
+  <li><b>0 h · Inici</b><span>El servidor et deixa la IP.</span></li>
+  <li><b>4 h · A la meitat</b><span>El client demana renovar-la (Request). Si el servidor respon Ack, el temps torna a començar.</span></li>
+  <li class="end"><b>8 h · Final</b><span>Si no l’ha pogut renovar, l’equip deixa de fer servir la IP.</span></li>
+</ol>
+
+<style>
+  .lease { list-style: none; margin: 1.5rem 0; padding: 0; display: grid; }
+  .lease li { --c: var(--accent); position: relative; display: grid; margin: 0; padding: 0 0 1.25rem 1.75rem; line-height: 1.5; }
+  .lease li::before {
+    content: ''; position: absolute; z-index: 1; left: 0; top: 0.25rem; width: 1rem; height: 1rem;
+    border-radius: 50%; background: var(--c);
+  }
+  .lease li:not(:last-child)::after { content: ''; position: absolute; left: 0.4375rem; top: 0.75rem; bottom: -0.5rem; width: 2px; background: var(--accent); }
+  .lease .end { --c: var(--ko); padding-bottom: 0; }
+  .lease span { font-size: 0.9375rem; color: var(--muted); }
+  @media (min-width: 48rem) {
+    .lease { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .lease li { padding: 1.75rem 1.25rem 0 0; align-content: start; }
+    .lease li:not(:last-child)::after { left: 0; right: 0; top: 0.6875rem; bottom: auto; width: auto; height: 2px; }
+  }
+</style>

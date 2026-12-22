@@ -2,106 +2,82 @@
 ref: T2.3
 title: "Zones i registres"
 description: "Què és una zona, què hi ha dins i quins registres necessites."
+minutes: 12
 ---
 
-import Callout from "../../../components/Callout.astro";
+import DuesZones from "../../../components/DuesZones.astro";
+import Idea from "../../../components/Idea.astro";
+import PistesDns from "../../../components/PistesDns.astro";
+import PuntFinal from "../../../components/PuntFinal.astro";
 import Question from "../../../components/Question.astro";
 import Quiz from "../../../components/Quiz.astro";
+import ZonaAnatomia from "../../../components/ZonaAnatomia.astro";
+
+<Idea>
+
+Una zona és **un fitxer de text**: una capçalera i una línia per a cada dada.
+
+</Idea>
 
 ## Què sabràs fer en acabar
 
 - Distingir una zona **directa** d'una d'**inversa**.
-- Escriure un fitxer de zona amb el registre **SOA** ben posat.
-- Distingir els registres A, PTR, CNAME, MX, TXT i NS.
-- Recordar per què el **punt final** canvia el significat d'un nom.
+- Llegir un fitxer de zona línia per línia.
+- Triar el registre que toca: A, PTR, CNAME, MX, TXT o NS.
+- Dir què canvia el **punt final** d'un nom.
 - Dir per què el **serial** s'ha d'apujar a cada canvi.
 
 ## Dues zones per a la mateixa xarxa
 
-Fins ara el teu servidor repetia el que deien els altres. Ara tindrà dades pròpies: serà **autoritatiu** d'una zona teva.
+Fins ara el teu servidor repetia el que deien els altres. Ara tindrà dades pròpies: serà **autoritatiu** d'una zona teva. El servidor que en té l'original n'és el **primari**.
 
-| Zona | Respon a | Es diu |
-|---|---|---|
-| **Directa** | «Quina IP té aquest nom?» | `adria.internal` |
-| **Inversa** | «Quin nom té aquesta IP?» | `1.168.192.in-addr.arpa` |
+En necessites dues, perquè es pregunta en dos sentits:
 
-El nom de la zona inversa és la **xarxa escrita al revés** seguida de `in-addr.arpa`. Per a `192.168.1.0/24`, els tres primers octets girats: `1.168.192`. Fa estrany, però té sentit: així les adreces també es llegeixen de general a concret, com els noms.
+<DuesZones />
 
-## La capçalera de tota zona: el registre SOA
+Fa estrany, però té sentit: així les adreces també es llegeixen de dreta a esquerra, de més general a més concret, com els noms.
 
-Tot fitxer de zona comença igual: el TTL per defecte i un registre **SOA** (_Start Of Authority_), que declara qui mana a la zona i cada quan s'ha de revisar.
+## Una zona, línia per línia
 
-| Camp | Què vol dir |
-|---|---|
-| **Serial** | Número de versió. **S'ha d'apujar a cada canvi** |
-| **Refresh** | Cada quant el secundari pregunta si hi ha novetats |
-| **Retry** | Cada quant torna a provar si ha fallat |
-| **Expire** | Quan el secundari deixa de servir dades velles |
-| **Minimum** | Quant es guarden les respostes negatives |
+Aquesta és la zona directa `adria.internal`. La `@` vol dir «la zona sencera».
 
-El serial és el camp que més maldecaps dona: si no l'apuges, el secundari **no s'assabenta de res**. El format recomanat és `AAAAMMDDNN`.
+<ZonaAnatomia />
 
-## Els tipus de registre que faràs servir
+El **serial** és el camp que més maldecaps dona: si no l'apuges, el secundari **no s'assabenta de res**. El format recomanat és `AAAAMMDDNN`: la data i el número de canvi d'aquell dia.
 
-| Tipus | Per a què |
-|---|---|
-| **A** | Nom → adreça IPv4 |
-| **AAAA** | Nom → adreça IPv6 |
-| **PTR** | Adreça → nom, a la zona inversa |
-| **CNAME** | Àlies: un nom que apunta a un altre nom |
-| **MX** | Qui rep el correu del domini, amb prioritat |
-| **NS** | Quins servidors tenen l'autoritat de la zona |
-| **TXT** | Text lliure. S'usa per a verificacions i antispam |
+Et faltaran dos tipus més:
 
-Dues regles: un **CNAME apunta a un nom**, mai a una IP, i el **MX també** ha d'apuntar a un nom que tingui el seu registre A.
+- **AAAA** és com A, però per a adreces IPv6.
+- **PTR** va d'adreça a nom i viu a la **zona inversa**, que també comença amb el seu SOA.
 
-## Bones pràctiques
+Fes servir **A per a les màquines** i **CNAME per als serveis** (`www`, `correu`): així moure un servei és canviar una sola línia. I dona a cada màquina el seu A i el seu PTR, perquè els registres i els filtres de correu fan servir la resolució inversa.
 
-<Callout kind="bones pràctiques">
+## El punt final ho canvia tot
 
-- **Apuja el serial a cada canvi**: si no, per a la resta del món la zona no s'ha tocat.
-- **Escriu els noms sencers amb punt final** quan vulguis un nom absolut; és l'error tipogràfic que més costa de veure.
-- **Cada màquina amb A i PTR**: la resolució inversa és la que fan servir els registres i els filtres de correu.
-- **CNAME per als serveis** (`www`, `correu`), A per a les màquines: així moure un servei és canviar una línia.
-- **Un TTL curt mentre proves**, i llarg quan la zona ja és estable.
+Un nom acabat en punt és **absolut**: es queda tal com l'has escrit. Sense punt és **relatiu**: s'hi afegeix el nom de la zona.
 
-</Callout>
+<PuntFinal />
 
-## Problemes
+## Cas pràctic: «He tocat la zona i no funciona»
 
-### Has canviat un registre i ningú no ho nota
+Pregunta-ho al teu servidor amb `dig @elteuservidor nom` i mira la resposta sencera:
 
-**Causa** El serial del SOA s'ha quedat igual.
+<PistesDns items={[
+  { tone: "warn", clue: "Surt la dada antiga", title: "El serial s’ha quedat igual", text: "Per a la resta del món, la zona no s’ha tocat.", look: "apuja el serial i torna a carregar la zona." },
+  { tone: "ko", clue: "www.adria.internal.adria.internal", title: "Falta el punt final", text: "Has escrit un nom absolut sense punt i el servidor hi ha afegit la zona.", look: "posa el punt final, o escriu només <code>www</code>." },
+  { tone: "ko", clue: "El nom va, la IP no", title: "Falta la zona inversa", text: "Has creat la directa i t’has oblidat de la <code>in-addr.arpa</code>.", look: "crea la segona zona i posa-hi un PTR per a cada màquina." },
+  { tone: "warn", clue: "Un àlies no va a tothom", title: "Un CNAME apunta a un altre CNAME", text: "Encadena consultes i alguns clients no el segueixen.", look: "fes que l’àlies apunti a un nom amb registre A." }
+]} />
 
-**Solució** Apuja'l sempre que toquis la zona, i torna a carregar-la.
-
-### Un nom es resol com `www.adria.internal.adria.internal`
-
-**Causa** S'ha escrit un nom absolut sense el punt final, i el servidor hi ha afegit el domini.
-
-**Solució** Posa el punt final, o escriu només la part de davant.
-
-### La resolució directa va i la inversa no
-
-**Causa** S'ha creat la zona directa i s'ha oblidat la `in-addr.arpa`.
-
-**Solució** Tota xarxa vol dues zones, i cada màquina un registre a cadascuna.
-
-### Un àlies apunta a un altre àlies
-
-**Causa** Un CNAME que porta a un CNAME encadena consultes i alguns clients no el segueixen.
-
-**Solució** Un CNAME ha d'apuntar sempre a un nom amb registre A.
+Valida la zona **abans** de recarregar-la: a la [G2.1](../../guies/g2-1-bind9/) tens com fer-ho amb `named-checkzone`. I posa un **TTL curt mentre proves**; ja l'allargaràs quan la zona sigui estable.
 
 ## Resum
 
 - Cada xarxa vol **dues zones**: la directa i la inversa `in-addr.arpa`.
-- El servidor que té l'original d'una zona n'és el **primari**.
-- Tot fitxer de zona comença amb `$TTL` i un **SOA**; el **serial s'apuja sempre**.
-- A i PTR per a les màquines, CNAME per als àlies, MX per al correu, NS per als servidors.
+- Tot fitxer de zona comença amb `$TTL` i un **SOA**. El **serial s'apuja sempre**.
+- **A** i **PTR** per a les màquines, **CNAME** per als àlies, **MX** per al correu, **NS** per als servidors.
+- CNAME i MX apunten a **un nom**, mai a una IP.
 - El **punt final** distingeix un nom absolut d'un de relatiu.
-
-**Següent:** a _[T2.4](../../teoria/t2-4-primari-secundari/) · Primari i secundari_ veuràs per què una zona no pot dependre d'una sola màquina.
 
 ## Comprova el que has après
 
@@ -112,6 +88,10 @@ Dues regles: un **CNAME apunta a un nom**, mai a una IP, i el **MX també** ha d
   <Question id="t2-3-cname" type="single" statement="Quina línia assigna una IPv4 al nom www?" explanation="A assigna una IPv4. CNAME apunta a un nom, fins i tot si el text del destí sembla una IP." options={[["<code>intranet IN CNAME 192.168.1.8</code>", false], ["<code>intranet IN CNAME www.adria.internal.</code>", false], ["<code>www IN A 192.168.1.8</code>", true], ["<code>8 IN PTR ns1.adria.internal.</code>", false]]} />
   <Question id="t2-3-afirmacions" type="multi" statement="Selecciona totes les afirmacions certes" explanation="La zona necessita coherència de SOA, serial i registres; un àlies no assigna una adreça." options={[["El registre PTR viu a la zona inversa.", true], ["Una zona s'ha de validar abans de recarregar-la.", true], ["El correu de l'administrador del SOA porta un punt on aniria l'arrova.", true], ["Un CNAME pot apuntar directament a una adreça IP.", false], ["Una zona inversa no necessita registre SOA.", false]]} />
 </Quiz>
+
+## On ho faràs servir
+
+A l'[A2.2 · Servidor DNS amb BIND 9](../../activitats/a2-2-servidor-bind/) crearàs la teva zona directa i la inversa, i les comprovaràs des d'un client.
 
 ## Al currículum
 

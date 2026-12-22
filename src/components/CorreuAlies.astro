@@ -1,0 +1,53 @@
+---
+// An alias is a signpost: change who answers and the public address stays the same.
+// Plain radio buttons and CSS, so it also works without JS.
+---
+
+<fieldset class="alies">
+  <legend>Qui atén les matrícules?</legend>
+  <div class="pick">
+    <label><input type="radio" name="alies" value="anna" checked /> Aquest curs, Anna</label>
+    <label><input type="radio" name="alies" value="bruno" /> El curs vinent, Bruno</label>
+  </div>
+  <div class="route">
+    <p class="box"><span>Una família escriu a</span><b>matricula@</b><span>L’adreça no canvia mai</span></p>
+    <p class="arrow" aria-hidden="true"></p>
+    <ul>
+      <li class="box anna"><b>Bústia d’Anna</b><span class="in">Hi arriba el correu</span><span class="out">Cap correu de matrícules</span></li>
+      <li class="box bruno"><b>Bústia de Bruno</b><span class="in">Hi arriba el correu</span><span class="out">Cap correu de matrícules</span></li>
+    </ul>
+  </div>
+</fieldset>
+
+<style>
+  .alies { min-width: 0; margin: 1.5rem 0; padding: 1.125rem; border: 0; border-radius: 0.75rem; background: var(--bg-soft); font-size: 0.9375rem; line-height: 1.45; }
+  .alies legend { float: left; width: 100%; padding: 0; margin-bottom: 0.5rem; font-weight: 700; font-size: 1.0625rem; }
+  .pick { clear: both; display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1.125rem; }
+  .pick label { display: flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; padding: 0.375rem 0.875rem; cursor: pointer; background: var(--bg); border: 1px solid var(--control); border-radius: var(--radius); }
+  .pick label:has(:checked) { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+  .pick label:has(:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
+  .pick input { width: 1.125rem; height: 1.125rem; margin: 0; accent-color: var(--accent); }
+  .pick input:focus-visible { outline: none; }
+
+  .route { display: grid; gap: 0.5rem; }
+  .route ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+  .route .box { display: grid; margin: 0; padding: 0.75rem 1rem; background: var(--bg); border: 1px solid var(--rule-strong); border-radius: var(--radius); }
+  .route .box span { color: var(--muted); }
+  .route p.box { border-color: var(--accent); }
+  .route p.box b { font: 700 1.125rem/1.6 var(--font-mono); color: var(--accent-high); }
+  .route .box .in { display: none; font-weight: 700; color: var(--ok); }
+  .alies:has([value='anna']:checked) .anna, .alies:has([value='bruno']:checked) .bruno { border-color: var(--ok); box-shadow: 0 0 0 1px var(--ok); }
+  .alies:has([value='anna']:checked) .anna .in, .alies:has([value='bruno']:checked) .bruno .in { display: inline; }
+  .alies:has([value='anna']:checked) .anna .out, .alies:has([value='bruno']:checked) .bruno .out { display: none; }
+
+  .arrow { position: relative; justify-self: center; width: 2px; height: 1.75rem; margin: 0; background: var(--accent); }
+  .arrow::after { content: ''; position: absolute; left: -0.1875rem; bottom: 0; width: 0.5rem; height: 0.5rem; border: solid var(--accent); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+  @media (min-width: 48rem) {
+    .route { grid-template-columns: minmax(0, 1fr) 4rem minmax(0, 1fr); align-items: center; }
+    .arrow { width: 100%; height: 2px; transition: transform 0.25s; }
+    .arrow::after { left: auto; right: 0; bottom: -0.1875rem; transform: rotate(-45deg); }
+    .alies:has([value='anna']:checked) .arrow { transform: rotate(-25deg); }
+    .alies:has([value='bruno']:checked) .arrow { transform: rotate(25deg); }
+  }
+  @media (prefers-reduced-motion: reduce) { .arrow { transition: none; } }
+</style>

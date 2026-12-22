@@ -1,0 +1,20 @@
+---
+// The four settings a machine needs, with the question each one answers.
+---
+
+<dl class="dades">
+  <div><dt>IP</dt><dd class="v">192.168.1.50</dd><dd>Qui soc?</dd></div>
+  <div><dt>Màscara</dt><dd class="v">255.255.255.0</dd><dd>Qui és a la meva xarxa?</dd></div>
+  <div><dt>Porta d’enllaç</dt><dd class="v">192.168.1.1</dd><dd>Per on surto?</dd></div>
+  <div><dt>DNS</dt><dd class="v">9.9.9.9</dd><dd>Qui em tradueix els noms?</dd></div>
+</dl>
+
+<style>
+  .dades { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; margin: 1.5rem 0; }
+  .dades div { padding: 0.875rem 1rem; border-radius: 0.75rem; background: var(--bg-soft); }
+  .dades dt { font-weight: 700; }
+  .dades dd { margin: 0; font-size: 0.9375rem; line-height: 1.45; color: var(--muted); }
+  .dades .v { font: 0.9375rem/1.7 var(--font-mono); color: var(--accent-high); overflow-wrap: anywhere; }
+  @media (max-width: 30rem) { .dades div { padding: 0.75rem; } .dades .v { font-size: 0.8125rem; } }
+  @media (min-width: 48rem) { .dades { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+</style>

@@ -1,0 +1,31 @@
+---
+// The 256 addresses of 192.168.1.0/24, from first to last.
+---
+
+<ol class="rang">
+  <li class="no"><code>.0</code><b>Xarxa</b><span>No s’assigna</span></li>
+  <li><code>.1</code><b>Porta d’enllaç</b><span>És el més habitual</span></li>
+  <li class="wide"><code>.2 – .254</code><b>Equips</b><span>Els que pots repartir</span></li>
+  <li class="no"><code>.255</code><b>Difusió</b><span>No s’assigna</span></li>
+</ol>
+
+<style>
+  .rang { list-style: none; margin: 1.5rem 0; padding: 0; display: grid; gap: 0.25rem; }
+  .rang li {
+    display: grid; grid-template-columns: 6.5rem 1fr; column-gap: 0.75rem; margin: 0; padding: 0.75rem 1rem;
+    background: var(--accent-soft); font-size: 0.9375rem; line-height: 1.45;
+  }
+  .rang li:first-child { border-radius: 0.75rem 0.75rem 0 0; }
+  .rang li:last-child { border-radius: 0 0 0.75rem 0.75rem; }
+  .rang .no { background: var(--ko-soft); }
+  .rang .wide { padding-block: 1.5rem; }
+  .rang code { grid-row: span 2; padding: 0; background: none; font: 700 0.9375rem/1.45 var(--font-mono); color: var(--accent-high); }
+  .rang .no code { color: var(--ko); }
+  .rang span { color: var(--muted); }
+  @media (min-width: 48rem) {
+    .rang { grid-template-columns: 1fr 1.25fr 2.5fr 1fr; }
+    .rang li, .rang .wide { display: flex; flex-direction: column; padding: 1rem; }
+    .rang li:first-child { border-radius: 0.75rem 0 0 0.75rem; }
+    .rang li:last-child { border-radius: 0 0.75rem 0.75rem 0; }
+  }
+</style>

@@ -1,0 +1,19 @@
+---
+// The one idea to keep from a theory page, right under the title.
+---
+
+<aside class="idea" aria-label="Idea clau">
+  <p class="idea-title">Idea clau</p>
+  <slot />
+</aside>
+
+<style>
+  .idea {
+    margin: 0 0 2rem;
+    padding: 1.25rem 1.5rem;
+    border-radius: 0.75rem;
+    background: var(--accent-soft);
+  }
+  .idea-title { margin: 0 0 0.25rem; font-weight: 700; font-size: 0.875rem; color: var(--accent-high); }
+  .idea :global(p:last-child) { margin: 0; font-size: 1.25rem; line-height: 1.5; }
+</style>

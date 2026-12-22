@@ -1,0 +1,124 @@
+---
+ref: T4.3
+title: "Àlies, IMAP i usos indeguts"
+description: "Un àlies que reparteix correu, un client que el recull, i la prova que ningú no en pot fer un trampolí de spam."
+minutes: 10
+---
+
+import CorreuAlies from "../../../components/CorreuAlies.astro";
+import CorreuCasos from "../../../components/CorreuCasos.astro";
+import CorreuRelay from "../../../components/CorreuRelay.astro";
+import CorreuTaula from "../../../components/CorreuTaula.astro";
+import Idea from "../../../components/Idea.astro";
+import Question from "../../../components/Question.astro";
+import Quiz from "../../../components/Quiz.astro";
+
+<Idea>
+
+Un àlies és **una adreça sense bústia**: porta el correu a la d’un altre. I un servidor ben configurat **no envia cap a fora** el correu de desconeguts.
+
+</Idea>
+
+## Què sabràs fer en acabar
+
+- Diferenciar un **àlies** d’un compte.
+- Explicar a quina bústia arriba el correu d’un àlies.
+- Explicar què és un **open relay** i com es tanca.
+- Interpretar la resposta `550 5.1.2 Relay not allowed.`
+
+## Un àlies és un indicador
+
+A la secretaria d’un institut, cada curs atén les matrícules una persona diferent. Prova de canviar-la:
+
+<CorreuAlies />
+
+Només canvia **cap on apunta** l’àlies. L’adreça dels fullets és la mateixa i no cal avisar ningú. Qui escriu tampoc sap qui hi ha darrere.
+
+## Àlies o compte?
+
+<CorreuTaula>
+
+| | Compte | Àlies |
+|---|---|---|
+| **Té bústia pròpia?** | Sí | No |
+| **Té contrasenya?** | Sí | No |
+| **T’hi pots connectar?** | Sí | No |
+| **Exemple** | `anna@` | `suport@`, `direccio@` |
+
+</CorreuTaula>
+
+Si dues persones han de llegir per separat, un àlies no serveix: calen dues bústies.
+
+## Com es llegeix el correu d’un àlies
+
+Amb el **compte real** i pel port **993**, com qualsevol altre correu. Si `suport@` apunta a Anna, ella veu aquests missatges barrejats amb els seus: és la mateixa bústia.
+
+## Open relay: la porta que cal tancar
+
+Un **open relay** és un servidor que envia correu de qualsevol persona cap a qualsevol lloc. Els _spammers_ el busquen per enviar brossa en nom teu, i el teu domini acaba en **llistes negres**.
+
+Es tanca demanant **login** (usuari i contrasenya) per enviar cap a fora. Un servidor ben configurat respon així:
+
+<CorreuRelay />
+
+## Comprova tu mateix que no és un open relay
+
+La prova parla amb el servidor pel port 25 **sense identificar-se** i li demana lliurar un correu a un domini de fora:
+
+```python title="Script Python · comprovació"
+import smtplib
+s = smtplib.SMTP("mail.puigcastellar.internal", 25, timeout=10)
+s.ehlo()
+s.mail("random@puigcastellar.internal")
+print(s.rcpt("victim@gmail.com"))
+```
+
+La resposta ha de ser aquesta:
+
+```text title="Sortida"
+(550, b'5.1.2 Relay not allowed.')
+```
+
+**Dir que ets de casa no val de res.** El remitent és del domini propi, però ningú s’ha identificat. Repeteix la prova cada cop que toquis l’autenticació SMTP.
+
+## Cas pràctic: tres errors amb l’àlies i el relay
+
+<CorreuCasos cases={[
+  { tone: "ko", clue: "«No puc entrar amb suport@»", title: "Un àlies no té contrasenya", text: "Tampoc té bústia pròpia.", look: "configura el client amb el compte real." },
+  { tone: "warn", clue: "«El missatge no és a suport@»", title: "El busques on no és", text: "El correu va a la bústia del compte de destí.", look: "mira la bústia d’Anna." },
+  { tone: "warn", clue: "«La prova diu 250, no 550»", title: "El destinatari és del teu domini", text: "Acceptar-lo és el que ha de fer. No demostra res.", look: "repeteix la prova amb un domini de fora." },
+]} />
+
+## Resum
+
+- Un **àlies** no té bústia ni contrasenya: porta el correu a un compte real.
+- Es pot apuntar a una altra persona **sense canviar l’adreça pública**.
+- Es llegeix amb el **compte real**, pel **993**.
+- Un **open relay** envia correu de desconeguts cap a fora i et porta a les llistes negres.
+- Es tanca exigint identificar-se. La prova és el **550**.
+
+## Comprova el que has après
+
+<Quiz>
+  <Question id="t4-3-alies-vs-compte" type="single" statement="Què és un àlies de correu, a diferència d'un compte?" explanation="Un àlies redirigeix una adreça cap a una destinació; no és necessàriament un compte amb credencials." options={[["Una adreça sense bústia pròpia que reenvia a una altra", true], ["Un compte amb una contrasenya diferent", false], ["Una llista amb subscripcions obertes", false], ["Un servidor DNS addicional", false]]} />
+  <Question id="t4-3-bustia-alies" type="single" statement="Un client connecta per IMAP per llegir el correu de <code>suport@</code>. On el llegeix realment?" explanation="Els missatges arriben a la bústia de destinació de l’àlies, que és la que cal consultar." options={[["A la bústia pròpia de <code>suport@</code>", false], ["A la bústia del compte real al qual apunta l'àlies", true], ["Als logs del servidor", false], ["No es pot llegir per IMAP un àlies", false]]} />
+  <Question id="t4-3-relay" type="single" statement="Un client sense autenticar-se intenta enviar correu a un domini extern. Què ha de respondre el servidor?" explanation="Rebre correu extern per a un compte local és legítim; retransmetre cap a fora sense autorització és relay obert." options={[["<code>250 2.0.0 Ok</code>", false], ["<code>550 5.1.2 Relay not allowed.</code>", true], ["<code>421 Service unavailable</code>", false], ["El correu s'envia igualment", false]]} />
+  <Question id="t4-3-imap-port" type="single" statement="Amb quin port i quin compte llegeixes el correu que ha arribat a un àlies?" explanation="IMAPS al 993 utilitza TLS des de l’inici de la sessió de recollida." options={[["Pel 993, amb l'adreça de l'àlies", false], ["Pel 993, amb el compte real al qual apunta l'àlies", true], ["Pel 25, amb el compte d'administrador", false], ["Pel 8080, des de la consola web", false]]} />
+</Quiz>
+
+## On ho faràs servir
+
+A l’[A4.2 · Bústia compartida i porta tancada](../../activitats/a4-2-alies-i-abus/) crearàs un àlies i demostraràs que el teu servidor no és un open relay. Per configurar-ho, tens la [G4.1](../../guies/g4-1-stalwart/) (servidor) i la [G4.2](../../guies/g4-2-thunderbird/) (client).
+
+## Al currículum
+
+<details class="fold">
+<summary>Mostra els criteris</summary>
+
+**Contingut 4.1** Comptes de correu, àlies i bústies d'usuari.
+
+**CA 4.4** Defineix àlies per als comptes de correu.
+
+**CA 4.5** Aplica mètodes per impedir usos indeguts del servidor de correu electrònic.
+
+</details>

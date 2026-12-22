@@ -1,0 +1,118 @@
+---
+// A packet from the client to the Internet. The two switches are the two things
+// the server needs; the result shows where the packet stops. The four outcomes are
+// always readable, so without JS only the moving stage is missing.
+---
+
+<figure class="paquet">
+  <div class="stage" hidden>
+    <div class="hosts" aria-hidden="true">
+      <span><b>Client</b><small>192.168.1.50</small></span>
+      <span><b>Servidor</b><small>203.0.113.5</small></span>
+      <span><b>Internet</b><small>9.9.9.9</small></span>
+    </div>
+    <div class="track" aria-hidden="true"><span class="pkt">origen 192.168.1.50</span></div>
+    <div class="controls">
+      <label><input type="checkbox" class="fwd" /> Encaminament</label>
+      <label><input type="checkbox" class="nat" /> NAT</label>
+      <button type="button" class="send">Envia el paquet</button>
+    </div>
+    <p class="status" role="status">Activa el que creguis que cal i envia el paquet.</p>
+  </div>
+
+  <ul class="cases">
+    <li data-case="00"><b>Res activat</b><span>El paquet arriba al servidor i s’hi queda.</span></li>
+    <li data-case="01"><b>Només NAT</b><span>També s’hi queda: sense encaminament no passa d’una targeta a l’altra.</span></li>
+    <li data-case="10"><b>Només encaminament</b><span>Surt amb l’adreça privada del client. A Internet ningú no sap tornar-hi.</span></li>
+    <li data-case="11"><b>Tots dos</b><span>Surt amb l’adreça del servidor i la resposta torna al client.</span></li>
+  </ul>
+</figure>
+
+<script>
+  document.querySelectorAll<HTMLElement>('.paquet').forEach((fig) => {
+    const fwd = fig.querySelector<HTMLInputElement>('.fwd')!;
+    const nat = fig.querySelector<HTMLInputElement>('.nat')!;
+    const pkt = fig.querySelector<HTMLElement>('.pkt')!;
+    const track = fig.querySelector<HTMLElement>('.track')!;
+    const status = fig.querySelector<HTMLElement>('.status')!;
+    const cases = [...fig.querySelectorAll<HTMLElement>('.cases li')];
+    const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let run = 0;
+
+    // position: 0 client, 1 server, 2 Internet
+    const place = (position: number, text: string, tone: string) => {
+      pkt.textContent = text;
+      pkt.dataset.tone = tone;
+      pkt.style.transform = `translateX(${((track.clientWidth - pkt.offsetWidth) * position) / 2}px)`;
+    };
+    const reset = () => {
+      run += 1;
+      cases.forEach((c) => c.classList.remove('on'));
+      status.textContent = 'Activa el que creguis que cal i envia el paquet.';
+      place(0, 'origen 192.168.1.50', '');
+    };
+
+    fig.querySelector<HTMLElement>('.stage')!.hidden = false;
+    fwd.addEventListener('change', reset);
+    nat.addEventListener('change', reset);
+
+    fig.querySelector<HTMLElement>('.send')!.addEventListener('click', async () => {
+      reset();
+      const mine = run;
+      const wait = () => new Promise((done) => setTimeout(done, calm.matches ? 0 : 900));
+      const go = async (position: number, text: string, tone: string) => {
+        if (mine !== run) return;
+        place(position, text, tone);
+        await wait();
+      };
+      await go(1, 'origen 192.168.1.50', fwd.checked ? '' : 'ko');
+      if (fwd.checked && nat.checked) {
+        await go(1, 'origen 203.0.113.5', '');
+        await go(2, 'origen 203.0.113.5', '');
+        await go(0, 'resposta rebuda', 'ok');
+      } else if (fwd.checked) {
+        await go(2, 'origen 192.168.1.50', 'ko');
+      }
+      if (mine !== run) return;
+      const key = `${Number(fwd.checked)}${Number(nat.checked)}`;
+      const found = cases.find((c) => c.dataset.case === key)!;
+      found.classList.add('on');
+      status.textContent = `${key === '11' ? 'Hi ha Internet.' : 'No hi ha Internet.'} ${found.querySelector('span')!.textContent}`;
+    });
+  });
+</script>
+
+<style>
+  .paquet { margin: 1.75rem 0; padding: 1.25rem; border-radius: 0.75rem; background: var(--bg-soft); }
+  .stage[hidden] { display: none; }
+  .hosts { display: flex; justify-content: space-between; gap: 0.5rem; line-height: 1.4; }
+  .hosts > span { display: flex; flex-direction: column; }
+  .hosts > :nth-child(2) { align-items: center; text-align: center; }
+  .hosts > :nth-child(3) { align-items: flex-end; text-align: right; }
+  .hosts small { font: 0.75rem/1.6 var(--font-mono); color: var(--muted); }
+  .track { position: relative; display: flex; align-items: center; height: 3rem; }
+  .track::before { content: ''; position: absolute; inset: 50% 0 auto; border-top: 2px dashed var(--control); }
+  .pkt {
+    position: relative; padding: 0.25rem 0.5rem; border-radius: var(--radius); white-space: nowrap;
+    font: 700 0.75rem/1.6 var(--font-mono); color: var(--bg); background: var(--accent);
+  }
+  .pkt[data-tone='ko'] { background: var(--ko); }
+  .pkt[data-tone='ok'] { background: var(--ok); }
+  @media (prefers-reduced-motion: no-preference) { .pkt { transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1); } }
+  .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.25rem; margin: 0.75rem 0; }
+  .controls label { display: flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; font-weight: 600; cursor: pointer; }
+  .controls input { width: 1.25rem; height: 1.25rem; accent-color: var(--accent); }
+  .send {
+    min-height: 2.75rem; padding: 0.5rem 1.125rem; font-weight: 600; cursor: pointer;
+    color: var(--bg); background: var(--accent); border: 1px solid var(--accent); border-radius: var(--radius);
+  }
+  .send:hover { background: var(--accent-high); }
+  .paquet .status { min-height: 3em; margin: 0 0 1rem; font-size: 0.9375rem; line-height: 1.5; }
+  .cases { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+  .cases li {
+    display: grid; gap: 0.125rem; margin: 0; padding: 0.625rem 0.875rem; font-size: 0.9375rem; line-height: 1.45;
+    align-content: start; background: var(--bg); border: 1px solid var(--rule-strong); border-radius: var(--radius);
+  }
+  .cases .on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+  @media (min-width: 40rem) { .cases { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+</style>
