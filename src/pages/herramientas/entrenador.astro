@@ -67,9 +67,12 @@ const levels = [
     dificil: () => rnd(9, 30),
   };
 
+  const PRIVATE: [number, number][] = [[0x0a000000, 8], [0xac100000, 12], [0xc0a80000, 16]];
+  const rangeOf = (ip: number) => PRIVATE.find(([base, size]) => netOf(ip, size) === base);
+
   // A host address inside a private range that is at least as big as the subnet.
   function randomHost(p: number) {
-    const [base, size] = pick(([[0x0a000000, 8], [0xac100000, 12], [0xc0a80000, 16]] as [number, number][]).filter(([, s]) => s <= p));
+    const [base, size] = pick(PRIVATE.filter(([, s]) => s <= p));
     const net = netOf(base + rnd(0, 2 ** (32 - size) - 1), p);
     return net + rnd(1, 2 ** (32 - p) - 2);
   }
@@ -134,6 +137,12 @@ const levels = [
     const start = same ? net : (net ^ size) >>> 0;
     let ip2 = start + rnd(1, size - 2);
     if (ip2 === ip) ip2 = ip === bc - 1 ? ip - 1 : ip + 1;
+    // The neighbour of a whole private range is public: use another private range.
+    if (!rangeOf(ip2)) {
+      const [base, bits] = pick(PRIVATE.filter((x) => x !== rangeOf(ip)));
+      do ip2 = base + rnd(1, 2 ** (32 - bits) - 2);
+      while (ip2 % size === 0 || ip2 % size === size - 1);
+    }
     return {
       text: `¿Están en la misma red ${toDotted(ip)}/${p} y ${toDotted(ip2)}/${p}?`, answer: same ? 'Sí' : 'No', prefix: p, at: ip,
       options: ['Sí', 'No'],
