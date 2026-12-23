@@ -16,13 +16,15 @@ interface Props {
   ra: Ra;
   pages: RaPage[];
   currentId?: string;
+  /** What the page is (Teoria, Guia, Activitat), shown in the search results. */
+  kind?: string;
   breadcrumb: Crumb[];
   headings?: MarkdownHeading[];
   prev?: Link;
   next?: Link;
 }
 
-const { title, description, ra, pages, currentId, breadcrumb, headings = [], prev, next } = Astro.props;
+const { title, description, ra, pages, currentId, kind, breadcrumb, headings = [], prev, next } = Astro.props;
 ---
 
 <BaseLayout title={title} description={description} current="serveis" lang="ca">
@@ -45,7 +47,7 @@ const { title, description, ra, pages, currentId, breadcrumb, headings = [], pre
           ))}
         </ol>
       </nav>
-      <article class="prose" data-pagefind-body>
+      <article class="prose" data-pagefind-body data-pagefind-meta={`where:${[`RA${ra.n} · ${ra.name}`, kind].filter(Boolean).join(' · ')}`}>
         <slot />
       </article>
       <PrevNext prev={prev} next={next} />

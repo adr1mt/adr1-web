@@ -46,12 +46,13 @@ const breadcrumb = [
   ra={ra}
   pages={pages}
   currentId={page.id}
+  kind={section.one}
   breadcrumb={breadcrumb}
   headings={headings}
   prev={prev}
   next={next}
 >
-  <p class="ref-code">{page.data.ref}</p>
+  <p class="ref-code" data-pagefind-meta="ref">{page.data.ref}</p>
   <h1>{page.data.title}</h1>
   <p>{page.data.description}</p>
   {page.data.minutes && <p class="eyebrow">Uns {page.data.minutes} minuts</p>}

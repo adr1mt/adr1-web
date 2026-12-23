@@ -28,9 +28,9 @@ export const raLabel = (ra: Ra) => `RA${ra.n} · ${ra.short}`;
 export const raUrl = (ra: Ra) => href(`/${ra.id}/`);
 
 export const SECTIONS = [
-  { id: 'teoria', label: 'Teoria', intro: 'Expliquen com funciona el servei, sense lligar-lo a cap producte.' },
-  { id: 'guies', label: 'Guies', intro: 'El manual de cada producte: configuració pas a pas i comprovacions.' },
-  { id: 'activitats', label: 'Activitats', intro: 'Encàrrecs amb requisits i criteris de comprovació.' },
+  { id: 'teoria', label: 'Teoria', one: 'Teoria', intro: 'Expliquen com funciona el servei, sense lligar-lo a cap producte.' },
+  { id: 'guies', label: 'Guies', one: 'Guia', intro: 'El manual de cada producte: configuració pas a pas i comprovacions.' },
+  { id: 'activitats', label: 'Activitats', one: 'Activitat', intro: 'Encàrrecs amb requisits i criteris de comprovació.' },
 ] as const;
 
 // A page id is "ra2/teoria/t2-1-noms-i-resolucio": RA, section and file name.

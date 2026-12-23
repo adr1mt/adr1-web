@@ -11,6 +11,31 @@ const links = [
   { id: 'serveis', label: 'Serveis de xarxa', url: href('/serveis-en-xarxa/') },
   { id: 'herramientas', label: 'Herramientas', url: href('/herramientas/') },
 ];
+
+// Pagefind's own result template plus a first line with where the page is ("RA1 · DHCP ·
+// Guia") and its code. Both come from data-pagefind-meta in the RA pages.
+const resultTemplate = `<li class="pf-result">
+  <div class="pf-result-card">
+    <div class="pf-result-content">
+      {{#if meta.where}}<p class="result-where">{{ meta.where }}</p>{{/if}}
+      <p class="pf-result-title">
+        {{#if meta.ref}}<span class="result-ref">{{ meta.ref }}</span>{{/if}}
+        <a class="pf-result-link" href="{{ meta.url | default(url) | safeUrl }}">{{ meta.title }}</a>
+      </p>
+      {{#if excerpt}}<p class="pf-result-excerpt">{{+ excerpt +}}</p>{{/if}}
+    </div>
+  </div>
+  {{#if sub_results}}
+  <ul class="pf-heading-chips">
+    {{#each sub_results as sub}}
+    <li class="pf-heading-chip">
+      <a class="pf-heading-link" href="{{ sub.url | safeUrl }}">{{ sub.title }}</a>
+      <p class="pf-heading-excerpt">{{+ sub.excerpt +}}</p>
+    </li>
+    {{/each}}
+  </ul>
+  {{/if}}
+</li>`;
 ---
 
 <header class="site-header" data-pagefind-ignore="all">
@@ -57,7 +82,9 @@ const links = [
     </pagefind-modal-header>
     <pagefind-modal-body>
       <pagefind-summary></pagefind-summary>
-      <pagefind-results></pagefind-results>
+      <pagefind-results>
+        <script is:inline type="text/pagefind-template" set:html={resultTemplate}></script>
+      </pagefind-results>
     </pagefind-modal-body>
     <pagefind-modal-footer>
       <pagefind-keyboard-hints></pagefind-keyboard-hints>
@@ -233,5 +260,8 @@ const links = [
     --pf-skeleton-shine: var(--rule);
     --pf-outline-focus: var(--focus);
     --pf-border-radius: var(--radius);
+    --pf-result-title-font-size: 1rem;
   }
+  pagefind-modal :global(.result-where) { margin: 0 0 0.25rem; font-size: 0.8125rem; font-weight: 600; color: var(--muted); }
+  pagefind-modal :global(.result-ref) { margin-right: 0.35rem; font: 600 1rem var(--font-mono); color: var(--accent); }
 </style>
