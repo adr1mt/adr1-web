@@ -1,0 +1,433 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { href } from '../../lib/site';
+
+const bits = Array.from({ length: 32 }, (_, i) => i);
+const facts = [
+  { id: 'd-net', label: 'Red' },
+  { id: 'd-mask', label: 'Máscara' },
+  { id: 'd-min', label: 'Primer equipo' },
+  { id: 'd-max', label: 'Último equipo' },
+  { id: 'd-bc', label: 'Broadcast' },
+  { id: 'd-spare', label: 'Direcciones de sobra' },
+];
+---
+
+<BaseLayout title="Subredes · Herramientas" description="Reparte una red IPv4 en subredes de distinto tamaño (VLSM) y mira cuánto ocupa cada una." current="herramientas">
+  <main id="contingut" class="page" tabindex="-1">
+    <p class="crumb"><a href={href('/herramientas/')}>Herramientas</a></p>
+    <h1 class="page-title">Subredes</h1>
+    <p class="lede">Cada corte parte la red por la mitad. Mueve los equipos y mira cuánto ocupa cada subred.</p>
+
+    <div class="net">
+      <label for="net">Red para repartir</label>
+      <input id="net" type="text" spellcheck="false" autocomplete="off" value="192.168.1.0/24" aria-describedby="note" />
+      <p id="note" class="note" aria-live="polite"><span id="note-text"></span> <button id="fit" type="button" hidden></button></p>
+    </div>
+
+    <div id="map" class="map" role="group" aria-label="Mapa de la red: el área de cada bloque es su tamaño"></div>
+
+    <section class="detail" id="detail" aria-label="Subred seleccionada">
+      <h2><span class="swatch"></span><span id="d-name"></span> <span id="d-prefix" class="mono"></span></h2>
+      <div class="bits" aria-hidden="true">
+        {[0, 1, 2, 3].map((o) => (
+          <div class="octet">
+            <div class="cells">{bits.slice(o * 8, o * 8 + 8).map(() => <span class="bit"></span>)}</div>
+            <span class="oct-dec"></span>
+          </div>
+        ))}
+      </div>
+      <p class="legend" aria-hidden="true">
+        <span><i class="k fixed"></i>red original</span>
+        <span><i class="k sub"></i>subred</span>
+        <span><i class="k host"></i>equipos</span>
+      </p>
+      <dl class="facts">
+        {facts.map((f) => <div><dt>{f.label}</dt><dd id={f.id}></dd></div>)}
+      </dl>
+    </section>
+
+    <section aria-labelledby="who">
+      <h2 id="who">Quién necesita red</h2>
+      <p class="hint">El router también cuenta como equipo.</p>
+      <ul id="rows" class="rows"></ul>
+      <button id="add" type="button" class="add">Añadir subred</button>
+    </section>
+
+    <section aria-labelledby="all">
+      <h2 id="all">Tabla completa</h2>
+      <div class="wrap" tabindex="0" role="region" aria-labelledby="all">
+        <table>
+          <thead><tr><th>Subred</th><th>Red</th><th>Primero</th><th>Último</th><th>Broadcast</th></tr></thead>
+          <tbody id="table"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+</BaseLayout>
+
+<script>
+  interface Item {
+    id: number; name: string; hosts: number; hue: number;
+    prefix: number; start: number | null;
+    row: HTMLLIElement; block: HTMLButtonElement;
+  }
+
+  const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+  const netInput = $<HTMLInputElement>('net');
+  const map = $('map');
+  const fit = $<HTMLButtonElement>('fit');
+  const MAX_ITEMS = 10;
+  const MAX_HOSTS = 65534;
+  const HUES = [255, 155, 60, 325, 200, 95, 290, 25, 175, 225];
+
+  const toDotted = (n: number) => [24, 16, 8, 0].map((s) => (n >>> s) & 255).join('.');
+  const maskOf = (p: number) => (p === 0 ? 0 : (0xffffffff << (32 - p)) >>> 0);
+  const fmt = (n: number) => n.toLocaleString('es-ES');
+  const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text = '') => {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    e.textContent = text;
+    return e;
+  };
+
+  let items: Item[] = [];
+  let net = { base: 0, prefix: 24 };
+  let selected = -1;
+  let nextId = 0;
+  let urlTimer = 0;
+
+  function parseNet(text: string) {
+    const m = text.trim().match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})\s*\/\s*(\d{1,2})$/);
+    if (!m) return null;
+    const oct = m.slice(1, 5).map(Number);
+    const prefix = +m[5];
+    if (oct.some((o) => o > 255) || prefix < 8 || prefix > 30) return null;
+    const ip = oct.reduce((a, o) => a * 256 + o, 0);
+    return { base: (ip & maskOf(prefix)) >>> 0, prefix };
+  }
+
+  // Smallest subnet for that many hosts, plus network and broadcast.
+  const prefixFor = (hosts: number) => 32 - Math.max(2, Math.ceil(Math.log2(hosts + 2)));
+
+  // Each extra prefix bit halves the rectangle, first side by side, then stacked.
+  function place(node: HTMLElement, offset: number, prefix: number) {
+    let x = 0, y = 0, w = 100, h = 100;
+    for (let d = net.prefix; d < prefix; d++) {
+      const second = Math.floor(offset / 2 ** (31 - d)) % 2 === 1;
+      if ((d - net.prefix) % 2 === 0) { w /= 2; if (second) x += w; }
+      else { h /= 2; if (second) y += h; }
+    }
+    Object.assign(node.style, { left: `${x}%`, top: `${y}%`, width: `${w}%`, height: `${h}%` });
+  }
+
+  const sliderMax = () => Math.log2(Math.min(MAX_HOSTS, 2 ** (32 - net.prefix) - 2));
+
+  function addItem(name: string, hosts: number) {
+    const id = nextId++;
+    const hue = HUES.find((h) => !items.some((i) => i.hue === h)) ?? HUES[0];
+    const row = el('li', 'row');
+    const block = el('button', 'block');
+    block.type = 'button';
+    block.append(el('span', 'b-name'), el('span', 'b-prefix'));
+    row.style.setProperty('--h', String(hue));
+    block.style.setProperty('--h', String(hue));
+
+    const nameIn = el('input', 'name');
+    nameIn.value = name;
+    nameIn.maxLength = 24;
+    nameIn.setAttribute('aria-label', 'Nombre de la subred');
+    const range = el('input', 'range');
+    range.type = 'range'; range.min = '0'; range.step = '0.01';
+    range.setAttribute('aria-label', 'Equipos');
+    const num = el('input', 'num');
+    num.type = 'number'; num.min = '1'; num.max = String(MAX_HOSTS); num.value = String(hosts);
+    num.setAttribute('aria-label', 'Número de equipos');
+    const del = el('button', 'del', '×');
+    del.type = 'button';
+    row.append(el('span', 'swatch'), nameIn, range, num, el('span', 'out'), del);
+
+    const item: Item = { id, name, hosts, hue, prefix: 30, start: null, row, block };
+    const select = () => { if (selected !== id) { selected = id; render(); } };
+    row.addEventListener('focusin', select);
+    block.addEventListener('click', select);
+    nameIn.addEventListener('input', () => { item.name = nameIn.value; render(); });
+    range.addEventListener('input', () => {
+      item.hosts = Math.max(1, Math.round(2 ** +range.value));
+      num.value = String(item.hosts);
+      render();
+    });
+    num.addEventListener('input', () => {
+      const n = Math.floor(+num.value);
+      if (n >= 1 && n <= MAX_HOSTS) { item.hosts = n; render(); }
+    });
+    num.addEventListener('change', () => { num.value = String(item.hosts); });
+    del.addEventListener('click', () => {
+      items = items.filter((i) => i !== item);
+      row.remove(); block.remove();
+      if (selected === id) selected = items[0]?.id ?? -1;
+      $('add').focus();
+      render();
+    });
+
+    items.push(item);
+    $('rows').append(row);
+    map.append(block);
+    return item;
+  }
+
+  function render() {
+    const total = 2 ** (32 - net.prefix);
+    let used = 0;
+    let missing = 0;
+    // Biggest first: every block then starts on a multiple of its own size.
+    for (const i of items) i.prefix = prefixFor(i.hosts);
+    const order = [...items].sort((a, b) => a.prefix - b.prefix);
+    for (const i of order) {
+      const size = 2 ** (32 - i.prefix);
+      if (used + size <= total) { i.start = used; used += size; }
+      else { i.start = null; missing++; }
+    }
+
+    map.querySelectorAll('.free').forEach((n) => n.remove());
+    for (let at = used; at < total;) {
+      let size = total;
+      while (at % size !== 0 || at + size > total) size /= 2;
+      const prefix = 32 - Math.log2(size);
+      const free = el('div', 'free');
+      free.append(el('span', 'b-name', 'Libre'), el('span', 'b-prefix', `/${prefix}`));
+      place(free, at, prefix);
+      map.append(free);
+      at += size;
+    }
+
+    const table = $('table');
+    table.textContent = '';
+    for (const i of order) {
+      const label = i.name.trim() || 'Sin nombre';
+      const on = i.id === selected;
+      i.block.hidden = i.start === null;
+      i.block.setAttribute('aria-pressed', String(on));
+      i.block.setAttribute('aria-label', `${label}, /${i.prefix}`);
+      i.block.title = `${label} /${i.prefix}`;
+      i.block.children[0].textContent = label;
+      i.block.children[1].textContent = `/${i.prefix}`;
+      i.row.classList.toggle('on', on);
+      i.row.querySelector('.del')!.setAttribute('aria-label', `Quitar ${label}`);
+      const range = i.row.querySelector<HTMLInputElement>('.range')!;
+      range.max = String(sliderMax());
+      range.value = String(Math.log2(i.hosts));
+      range.setAttribute('aria-valuetext', `${i.hosts} equipos`);
+      const out = i.row.querySelector('.out')!;
+      out.textContent = i.start === null ? 'no cabe' : `/${i.prefix}`;
+      out.classList.toggle('ko', i.start === null);
+
+      const tr = el('tr');
+      const cells = [label];
+      if (i.start === null) cells.push('No cabe', '—', '—', '—');
+      else {
+        place(i.block, i.start, i.prefix);
+        const a = net.base + i.start;
+        const last = a + 2 ** (32 - i.prefix) - 1;
+        cells.push(`${toDotted(a)}/${i.prefix}`, toDotted(a + 1), toDotted(last - 1), toDotted(last));
+      }
+      for (const c of cells) tr.append(el('td', '', c));
+      table.append(tr);
+    }
+
+    renderNote(total, used, missing);
+    renderDetail();
+    $('add').hidden = items.length >= MAX_ITEMS;
+    const state = items.map((i) => `${encodeURIComponent(i.name)}=${i.hosts}`).join('&');
+    // Browsers limit how often the URL can change; a slider would exceed it.
+    clearTimeout(urlTimer);
+    urlTimer = window.setTimeout(() => history.replaceState(null, '', `#${toDotted(net.base)}/${net.prefix}&${state}`), 300);
+  }
+
+  function renderNote(total: number, used: number, missing: number) {
+    const need = items.reduce((s, i) => s + 2 ** (32 - i.prefix), 0);
+    const best = Math.min(30, 32 - Math.ceil(Math.log2(Math.max(4, need))));
+    $('note').classList.toggle('ko', missing > 0);
+    $('note-text').textContent = missing
+      ? `No cabe todo: hacen falta ${fmt(need)} direcciones y hay ${fmt(total)}.`
+      : `${fmt(used)} de ${fmt(total)} direcciones repartidas.`;
+    fit.hidden = !items.length || best === net.prefix;
+    fit.textContent = missing ? `Usar una /${best}` : `Bastaría una /${best}`;
+    fit.dataset.prefix = String(best);
+  }
+
+  function renderDetail() {
+    const i = items.find((x) => x.id === selected);
+    const box = $('detail');
+    box.hidden = !i || i.start === null;
+    if (!i || i.start === null) return;
+    box.style.setProperty('--h', String(i.hue));
+    const a = net.base + i.start;
+    const size = 2 ** (32 - i.prefix);
+    $('d-name').textContent = i.name.trim() || 'Sin nombre';
+    $('d-prefix').textContent = `/${i.prefix}`;
+    $('d-net').textContent = toDotted(a);
+    $('d-mask').textContent = toDotted(maskOf(i.prefix));
+    $('d-min').textContent = toDotted(a + 1);
+    $('d-max').textContent = toDotted(a + size - 2);
+    $('d-bc').textContent = toDotted(a + size - 1);
+    $('d-spare').textContent = fmt(size - 2 - i.hosts);
+    const text = a.toString(2).padStart(32, '0');
+    box.querySelectorAll('.bit').forEach((b, n) => {
+      b.textContent = text[n];
+      b.className = `bit ${n < net.prefix ? 'fixed' : n < i.prefix ? 'sub' : 'host'}`;
+    });
+    const dec = toDotted(a).split('.');
+    box.querySelectorAll('.oct-dec').forEach((o, n) => { o.textContent = dec[n]; });
+  }
+
+  netInput.addEventListener('input', () => {
+    const parsed = parseNet(netInput.value);
+    netInput.setAttribute('aria-invalid', String(!parsed));
+    if (parsed) { net = parsed; render(); return; }
+    $('note').classList.add('ko');
+    $('note-text').textContent = 'Escribe una red entre /8 y /30, como 192.168.1.0/24.';
+    fit.hidden = true;
+  });
+  fit.addEventListener('click', () => {
+    const prefix = +fit.dataset.prefix!;
+    net = { base: (net.base & maskOf(prefix)) >>> 0, prefix };
+    netInput.value = `${toDotted(net.base)}/${prefix}`;
+    netInput.focus();
+    render();
+  });
+  $('add').addEventListener('click', () => {
+    const item = addItem(`Subred ${items.length + 1}`, 10);
+    selected = item.id;
+    render();
+    item.row.querySelector<HTMLInputElement>('.name')!.select();
+  });
+
+  // A shared link (…/subredes/#192.168.1.0/24&Aula=100) opens with that split.
+  function load() {
+    const [first, ...rest] = location.hash.slice(1).split('&');
+    const parsed = parseNet(first);
+    if (!parsed) return false;
+    net = parsed;
+    for (const part of rest.slice(0, MAX_ITEMS)) {
+      const cut = part.lastIndexOf('=');
+      const hosts = Math.floor(+part.slice(cut + 1));
+      if (cut < 0 || !(hosts >= 1 && hosts <= MAX_HOSTS)) continue;
+      let name = '';
+      try { name = decodeURIComponent(part.slice(0, cut)).slice(0, 24); } catch { /* keep it empty */ }
+      addItem(name, hosts);
+    }
+    return true;
+  }
+  if (!load()) {
+    net = parseNet(netInput.value)!;
+    addItem('Aula', 100);
+    addItem('Profes', 50);
+    addItem('Wifi', 20);
+    addItem('Servidores', 6);
+  }
+  netInput.value = `${toDotted(net.base)}/${net.prefix}`;
+  selected = items[0]?.id ?? -1;
+  render();
+</script>
+
+<!-- Global on purpose: the script creates most nodes. Everything hangs from .page. -->
+<style is:global>
+  .page {
+    --fill-l: 0.91; --fill-c: 0.06; --line-l: 0.55; --line-c: 0.14;
+    max-width: 58rem; margin: 0 auto; padding: 2rem var(--gutter) 0;
+  }
+  :root[data-theme='dark'] .page { --fill-l: 0.38; --fill-c: 0.075; --line-l: 0.76; --line-c: 0.12; }
+  .page:focus { outline: none; }
+  .page [hidden] { display: none !important; }
+  .page .crumb { margin: 0 0 0.5rem; font-size: 0.875rem; }
+  .page h2 { font-size: 1.375rem; font-weight: 700; margin: 3rem 0 0.75rem; line-height: 1.3; }
+  .page .mono { font-family: var(--font-mono); }
+  .page .hint { margin: -0.5rem 0 0.75rem; color: var(--muted); font-size: 0.9375rem; }
+
+  .page input:not([type='range']) {
+    min-width: 0; color: var(--ink); background: var(--bg);
+    border: 1px solid var(--control); border-radius: var(--radius);
+  }
+
+  .page .net label { display: block; font-size: 0.875rem; font-weight: 600; margin-bottom: 0.35rem; }
+  .page #net { width: 100%; max-width: 22rem; padding: 0.6rem 0.9rem; font: 500 1.375rem/1.2 var(--font-mono); }
+  .page .note { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.75rem; min-height: 2.25rem; margin: 0.4rem 0 0.75rem; color: var(--muted); font-size: 0.9375rem; }
+  .page .note.ko, .page .out.ko { color: var(--ko); }
+  .page .note button, .page .add {
+    padding: 0.3rem 0.75rem; background: none; color: var(--accent-high); font-size: 0.9375rem; font-weight: 600;
+    border: 1px solid var(--control); border-radius: var(--radius); cursor: pointer;
+  }
+  .page .note button:hover, .page .add:hover { background: var(--bg-soft); }
+
+  /* ---------- Map ---------- */
+  .page .map { position: relative; aspect-ratio: 2 / 1; margin: 0 -2px; }
+  .page .block, .page .free {
+    position: absolute; container-type: size; padding: 0; overflow: hidden;
+    border: 2px solid var(--bg); border-radius: 0.625rem; background-clip: padding-box;
+  }
+  .page .block { background-color: oklch(var(--fill-l) var(--fill-c) var(--h)); color: var(--ink); text-align: left; cursor: pointer; }
+  .page .block[aria-pressed='true'] { box-shadow: inset 0 0 0 3px oklch(var(--line-l) var(--line-c) var(--h)); }
+  .page .block:focus-visible { outline-offset: -4px; z-index: 1; }
+  .page .free { color: var(--muted); background-color: var(--bg-soft); }
+  .page .b-name, .page .b-prefix { position: absolute; left: 0.8rem; max-width: calc(100% - 1.2rem); line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .page .b-name { top: 0.7rem; font-weight: 600; font-size: clamp(0.8125rem, 7cqmin, 1.375rem); }
+  .page .b-prefix { bottom: 0.6rem; font-family: var(--font-mono); font-size: clamp(0.8125rem, 17cqmin, 3.25rem); letter-spacing: -0.03em; }
+  @container (max-height: 3.6rem) { .page .b-prefix { display: none; } }
+  @container (max-width: 4.5rem) { .page .b-name { display: none; } }
+  @container (max-width: 4.5rem) and (max-height: 3.6rem) { .page .b-prefix { display: block; left: 0.3rem; bottom: 0.2rem; max-width: none; } }
+  @container (max-width: 2.2rem) or (max-height: 1.4rem) { .page .b-name, .page .b-prefix { display: none; } }
+
+  /* ---------- Selected subnet ---------- */
+  .page .swatch { flex: none; display: inline-block; width: 0.875rem; height: 0.875rem; border-radius: 0.25rem; background: oklch(var(--line-l) var(--line-c) var(--h)); }
+  .page .detail h2 { display: flex; align-items: center; gap: 0.6rem; margin-top: 1.75rem; overflow-wrap: anywhere; }
+  .page .bits { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.75rem; }
+  .page .cells { display: grid; grid-template-columns: repeat(8, 1fr); gap: 2px; }
+  .page .bit { padding: 0.35rem 0; text-align: center; font: 0.875rem/1.2 var(--font-mono); border-radius: 0.2rem; }
+  .page .fixed { background: var(--bg-soft); color: var(--muted); }
+  .page .sub { background: oklch(var(--line-l) var(--line-c) var(--h)); color: var(--bg); font-weight: 700; }
+  .page .host { box-shadow: inset 0 0 0 1px var(--rule-strong); color: var(--muted); }
+  .page .oct-dec { display: block; margin-top: 0.25rem; text-align: center; font: 500 1rem var(--font-mono); }
+  .page .legend { display: flex; flex-wrap: wrap; gap: 0.25rem 1.25rem; margin: 0.75rem 0 0; font-size: 0.875rem; color: var(--muted); }
+  .page .k { display: inline-block; width: 0.75rem; height: 0.75rem; margin-right: 0.4rem; border-radius: 0.2rem; }
+  .page .k.fixed { background: var(--rule-strong); }
+  .page .facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin: 1.25rem 0 0; }
+  .page .facts dt { font-size: 0.875rem; color: var(--muted); }
+  .page .facts dd { margin: 0; font: 500 1.0625rem var(--font-mono); }
+
+  /* ---------- Subnet list ---------- */
+  .page .rows { list-style: none; margin: 0; padding: 0; }
+  .page .row {
+    display: grid; grid-template-columns: auto 10rem 1fr 5.5rem 4.5rem 2.25rem; align-items: center; gap: 0.75rem;
+    padding: 0.5rem; margin: 0 -0.5rem; border-radius: var(--radius);
+  }
+  .page .row.on { background: var(--bg-soft); }
+  .page .name, .page .num { width: 100%; padding: 0.4rem 0.6rem; font: 500 1rem/1.3 var(--font-body); }
+  .page .num { font-family: var(--font-mono); }
+  .page .range { width: 100%; min-width: 0; accent-color: oklch(var(--line-l) var(--line-c) var(--h)); }
+  .page .out { font: 600 1rem var(--font-mono); text-align: right; white-space: nowrap; }
+  .page .out.ko { font: 600 0.875rem var(--font-body); }
+  .page .del { width: 2.25rem; height: 2.25rem; padding: 0; background: none; border: 0; border-radius: var(--radius); color: var(--muted); font-size: 1.375rem; line-height: 1; cursor: pointer; }
+  .page .del:hover { background: var(--ko-soft); color: var(--ko); }
+  .page .add { margin-top: 0.75rem; padding: 0.5rem 1rem; }
+
+  /* ---------- Table ---------- */
+  .page .wrap { overflow-x: auto; }
+  .page table { width: 100%; border-collapse: collapse; font-size: 0.9375rem; }
+  .page th { text-align: left; font-size: 0.875rem; color: var(--muted); font-weight: 600; }
+  .page th, .page td { padding: 0.5rem 1rem 0.5rem 0; border-bottom: 1px solid var(--rule); white-space: nowrap; }
+  .page td + td { font-family: var(--font-mono); font-size: 0.875rem; }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .page .block { transition: left 0.35s, top 0.35s, width 0.35s, height 0.35s; transition-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1); }
+  }
+  @media (max-width: 44rem) {
+    .page .map { aspect-ratio: 1 / 1; }
+    .page .bits { grid-template-columns: repeat(2, 1fr); }
+    .page .facts { grid-template-columns: repeat(2, 1fr); }
+    .page .facts dd { font-size: 0.9375rem; }
+    .page .row { grid-template-columns: auto minmax(0, 1fr) 5rem 2.25rem; }
+    .page .range { grid-column: 2; grid-row: 2; }
+    .page .out { grid-column: 3 / 5; grid-row: 2; text-align: left; }
+  }
+</style>

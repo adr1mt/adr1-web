@@ -1,0 +1,293 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { href } from '../../lib/site';
+
+const levels = [
+  { id: 'facil', name: 'Fácil', desc: '/8, /16 y /24' },
+  { id: 'medio', name: 'Medio', desc: 'de /25 a /30' },
+  { id: 'dificil', name: 'Difícil', desc: 'de /9 a /30' },
+];
+---
+
+<BaseLayout title="Entrenador de redes · Herramientas" description="Preguntas al azar sobre redes, máscaras y broadcast, con la explicación en binario." current="herramientas">
+  <main id="contingut" class="train" tabindex="-1">
+    <p class="crumb"><a href={href('/herramientas/')}>Herramientas</a></p>
+    <h1 class="page-title">Entrenador de redes</h1>
+
+    <div class="top">
+      <div class="levels" role="group" aria-label="Nivel">
+        {levels.map((l, i) => (
+          <button type="button" data-level={l.id} aria-pressed={i === 0 ? 'true' : 'false'}>{l.name} <span>{l.desc}</span></button>
+        ))}
+      </div>
+      <p class="score">Racha <b id="streak">0</b> · Mejor <b id="best">0</b></p>
+    </div>
+
+    <h2 id="q" tabindex="-1"></h2>
+    <div id="options" class="options" role="group" aria-labelledby="q"></div>
+    <p id="verdict" class="verdict" aria-live="polite" aria-atomic="true"></p>
+
+    <section id="why" hidden aria-label="Explicación">
+      <div id="bin" class="bin-rows"></div>
+      <p class="legend"><span class="n">■</span> bits de red <span class="h">■</span> bits de equipo</p>
+      <figure id="strip-box">
+        <div id="strip" class="strip" aria-hidden="true"></div>
+        <figcaption id="strip-text"></figcaption>
+      </figure>
+      <button id="next" type="button" class="next">Siguiente</button>
+    </section>
+  </main>
+</BaseLayout>
+
+<script>
+  interface Question {
+    text: string; options: string[]; answer: string; why: string;
+    prefix: number; rows: [string, number][]; at: number;
+  }
+
+  const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+  const toDotted = (n: number) => [24, 16, 8, 0].map((s) => (n >>> s) & 255).join('.');
+  const maskOf = (p: number) => (p === 0 ? 0 : (0xffffffff << (32 - p)) >>> 0);
+  const netOf = (ip: number, p: number) => (ip & maskOf(p)) >>> 0;
+  const rnd = (a: number, b: number) => a + Math.floor(Math.random() * (b - a + 1));
+  const pick = <T,>(list: T[]) => list[rnd(0, list.length - 1)];
+  const fmt = (n: number) => n.toLocaleString('es-ES');
+
+  function shuffle<T>(list: T[]) {
+    for (let i = list.length - 1; i > 0; i--) {
+      const j = rnd(0, i);
+      [list[i], list[j]] = [list[j], list[i]];
+    }
+    return list;
+  }
+
+  const prefixes: Record<string, () => number> = {
+    facil: () => pick([8, 16, 24]),
+    medio: () => rnd(25, 30),
+    dificil: () => rnd(9, 30),
+  };
+
+  // A host address inside a private range that is at least as big as the subnet.
+  function randomHost(p: number) {
+    const [base, size] = pick(([[0x0a000000, 8], [0xac100000, 12], [0xc0a80000, 16]] as [number, number][]).filter(([, s]) => s <= p));
+    const net = netOf(base + rnd(0, 2 ** (32 - size) - 1), p);
+    return net + rnd(1, 2 ** (32 - p) - 2);
+  }
+
+  // The answer plus three different wrong ones, plausible first.
+  function choices(answer: string, wrong: string[], more: () => string) {
+    const set = new Set([answer]);
+    for (const w of wrong) if (set.size < 4) set.add(w);
+    while (set.size < 4) set.add(more());
+    return shuffle([...set]);
+  }
+
+  function make(level: string): Question {
+    const p = prefixes[level]();
+    const ip = randomHost(p);
+    const size = 2 ** (32 - p);
+    const net = netOf(ip, p);
+    const bc = net + size - 1;
+    const mask = maskOf(p);
+    const other = () => netOf(randomHost(p), p);
+    const near = (n: number) => (n >= 0 && n <= 0xffffffff ? [toDotted(n)] : []);
+    const kind = pick(['net', 'bc', 'hosts', 'mask', 'same']);
+
+    if (kind === 'net') {
+      const answer = toDotted(net);
+      return {
+        text: `¿En qué red está ${toDotted(ip)}/${p}?`, answer, prefix: p, at: ip,
+        options: choices(answer, shuffle([...near(net - size), ...near(net + size), toDotted(bc)]), () => toDotted(other())),
+        why: 'La red es la IP con todos los bits de equipo a 0.',
+        rows: [['IP', ip], ['Máscara', mask], ['Red', net]],
+      };
+    }
+    if (kind === 'bc') {
+      const answer = toDotted(bc);
+      return {
+        text: `¿Cuál es el broadcast de ${toDotted(ip)}/${p}?`, answer, prefix: p, at: ip,
+        options: choices(answer, shuffle([toDotted(net), toDotted(bc - 1), ...near(bc + size)]), () => toDotted(other() + size - 1)),
+        why: 'El broadcast es la IP con todos los bits de equipo a 1.',
+        rows: [['IP', ip], ['Red', net], ['Broadcast', bc]],
+      };
+    }
+    if (kind === 'hosts') {
+      const answer = fmt(size - 2);
+      return {
+        text: `¿Cuántos equipos caben en una red /${p}?`, answer, prefix: p, at: ip,
+        options: choices(answer, shuffle([fmt(size), fmt(size * 2 - 2), fmt(size / 2 - 2)].filter((x) => x !== '0')), () => fmt(2 ** rnd(3, 12) - 2)),
+        why: `Quedan ${32 - p} bits de equipo: 2^${32 - p} = ${fmt(size)}, menos la red y el broadcast.`,
+        rows: [['Máscara', mask]],
+      };
+    }
+    if (kind === 'mask') {
+      const answer = toDotted(mask);
+      return {
+        text: `¿Qué máscara es /${p}?`, answer, prefix: p, at: ip,
+        options: choices(answer, [toDotted(maskOf(p - 1)), toDotted(maskOf(p + 1))], () => toDotted(maskOf(rnd(8, 30)))),
+        why: `La máscara tiene ${p} unos seguidos y el resto ceros.`,
+        rows: [['Máscara', mask]],
+      };
+    }
+    // Same network or the one next to it.
+    const same = Math.random() < 0.5;
+    const start = same ? net : (net ^ size) >>> 0;
+    let ip2 = start + rnd(1, size - 2);
+    if (ip2 === ip) ip2 = ip === bc - 1 ? ip - 1 : ip + 1;
+    return {
+      text: `¿Están en la misma red ${toDotted(ip)}/${p} y ${toDotted(ip2)}/${p}?`, answer: same ? 'Sí' : 'No', prefix: p, at: ip,
+      options: ['Sí', 'No'],
+      why: same ? 'Los bits de red son iguales en las dos.' : 'Algún bit de red es distinto: necesitan un router para hablar.',
+      rows: [['Primera', ip], ['Segunda', ip2]],
+    };
+  }
+
+  let level = 'facil';
+  let current: Question;
+  let streak = 0;
+  let best = 0;
+  try { best = Math.max(0, Math.floor(Number(localStorage.getItem('entrenador-mejor')))) || 0; } catch { /* no storage */ }
+
+  function score() {
+    $('streak').textContent = String(streak);
+    $('best').textContent = String(best);
+  }
+
+  function ask(focus = true) {
+    current = make(level);
+    $('q').textContent = current.text;
+    $('verdict').textContent = '';
+    $('verdict').className = 'verdict';
+    $('why').hidden = true;
+    $('options').replaceChildren(...current.options.map((o) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = o;
+      b.addEventListener('click', () => reply(o));
+      return b;
+    }));
+    if (focus) $('q').focus({ preventScroll: true });
+  }
+
+  function reply(value: string) {
+    if (!$('why').hidden) return;
+    const ok = value === current.answer;
+    streak = ok ? streak + 1 : 0;
+    if (streak > best) {
+      best = streak;
+      try { localStorage.setItem('entrenador-mejor', String(best)); } catch { /* no storage */ }
+    }
+    score();
+    for (const b of $('options').querySelectorAll('button')) {
+      if (b.textContent === current.answer) b.classList.add('ok');
+      else if (b.textContent === value) b.classList.add('ko');
+      else b.classList.add('off');
+      b.setAttribute('aria-disabled', 'true');
+    }
+    $('verdict').textContent = `${ok ? 'Correcto.' : `Era ${current.answer}.`} ${current.why}`;
+    $('verdict').classList.add(ok ? 'ok' : 'ko');
+    explain();
+    $('why').hidden = false;
+    $('next').focus({ preventScroll: true });
+  }
+
+  function explain() {
+    const { rows, prefix, at } = current;
+    $('bin').replaceChildren(...rows.map(([label, n]) => {
+      const row = document.createElement('div');
+      row.className = 'bin-row';
+      const bits = n.toString(2).padStart(32, '0');
+      const octets = [0, 1, 2, 3].map((o) => {
+        const cells = [...bits.slice(o * 8, o * 8 + 8)].map((b, i) => `<i class="${o * 8 + i < prefix ? 'n' : 'h'}">${b}</i>`).join('');
+        return `<span class="oct">${cells}</span>`;
+      }).join('');
+      row.innerHTML = `<span class="label">${label}</span><span class="dec">${toDotted(n)}</span><span class="octs" aria-hidden="true">${octets}</span>`;
+      return row;
+    }));
+
+    // The octet where the cut falls, drawn as the blocks it is divided into.
+    const octet = Math.floor((prefix - 1) / 8);
+    const count = 2 ** (prefix - octet * 8);
+    const show = count <= 64 && rows.length > 1;
+    $('strip-box').hidden = !show;
+    if (!show) return;
+    const step = 256 / count;
+    const value = (at >>> (24 - octet * 8)) & 255;
+    const hit = Math.floor(value / step);
+    $('strip').style.setProperty('--n', String(count));
+    $('strip').replaceChildren(...Array.from({ length: count }, (_, i) => {
+      const s = document.createElement('span');
+      if (i === hit) s.className = 'hit';
+      if (count <= 8) s.textContent = String(i * step);
+      return s;
+    }));
+    $('strip-text').textContent = `El ${octet + 1}.º octeto va de ${step} en ${step}: el ${value} cae entre ${hit * step} y ${hit * step + step - 1}.`;
+  }
+
+  document.querySelectorAll<HTMLButtonElement>('[data-level]').forEach((b) => b.addEventListener('click', () => {
+    level = b.dataset.level!;
+    document.querySelectorAll('[data-level]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    streak = 0;
+    score();
+    ask(false);
+  }));
+  $('next').addEventListener('click', () => ask());
+  score();
+  ask(false);
+</script>
+
+<!-- Global on purpose: the script creates the options and the binary rows. -->
+<style is:global>
+  .train { max-width: 50rem; margin: 0 auto; padding: 2rem var(--gutter) 0; }
+  .train:focus, .train h2:focus { outline: none; }
+  .train [hidden] { display: none !important; }
+  .train .crumb { margin: 0 0 0.5rem; font-size: 0.875rem; }
+  .train .top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.75rem 1.5rem; }
+  .train .levels { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  .train button { cursor: pointer; border: 1px solid var(--control); border-radius: var(--radius); background: var(--bg); }
+  .train .levels button { padding: 0.35rem 0.75rem; font-size: 0.9375rem; font-weight: 600; }
+  .train .levels span { font-weight: 400; color: var(--muted); }
+  .train .levels [aria-pressed='true'] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-high); }
+  .train .score { margin: 0; color: var(--muted); }
+  .train .score b { color: var(--ink); font-family: var(--font-mono); font-size: 1.25rem; }
+
+  .train h2 { margin: 2.5rem 0 1.25rem; font-size: clamp(1.375rem, 4vw, 2rem); line-height: 1.25; letter-spacing: -0.015em; text-wrap: balance; }
+  .train .options { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+  .train .options button { min-height: 4rem; padding: 0.5rem; font: 500 clamp(0.875rem, 3.6vw, 1.25rem) var(--font-mono); }
+  .train .options button:hover { border-color: var(--accent); background: var(--bg-soft); }
+  .train .options .ok { border-color: var(--ok) !important; background: var(--ok-soft) !important; color: var(--ok); box-shadow: inset 0 0 0 1px var(--ok); }
+  .train .options .ko { border-color: var(--ko) !important; background: var(--ko-soft) !important; color: var(--ko); text-decoration: line-through; }
+  .train .options .off { color: var(--muted); border-color: var(--rule) !important; background: none !important; }
+  .train .options [aria-disabled] { cursor: default; }
+  .train .verdict { min-height: 1.7rem; margin: 1.25rem 0; font-weight: 600; }
+  .train .verdict.ok { color: var(--ok); }
+  .train .verdict.ko { color: var(--ko); }
+
+  .train .bin-row { display: grid; grid-template-columns: 5.5rem 10rem 1fr; align-items: center; gap: 0.25rem 0.75rem; padding: 0.4rem 0; }
+  .train .label { font-size: 0.875rem; color: var(--muted); }
+  .train .dec { font: 500 1rem var(--font-mono); }
+  .train .octs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.5rem; }
+  .train .oct { display: grid; grid-template-columns: repeat(8, 1fr); gap: 1px; }
+  .train .oct i { font: 0.8125rem/1.6 var(--font-mono); text-align: center; border-radius: 2px; }
+  .train .oct .n { background: var(--accent-soft); color: var(--accent-high); }
+  .train .oct .h { background: var(--warn-soft); color: var(--warn); }
+  .train .legend { margin: 0.5rem 0 0; color: var(--muted); font-size: 0.875rem; }
+  .train .legend .n { color: var(--accent); }
+  .train .legend .h { color: var(--warn); margin-left: 0.75rem; }
+
+  .train figure { margin: 1.5rem 0 0; }
+  .train .strip { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 2px; height: 2.75rem; }
+  .train .strip span { display: flex; align-items: center; justify-content: center; background: var(--rule); border-radius: 3px; font: 0.8125rem var(--font-mono); color: var(--ink); }
+  .train .strip .hit { background: var(--accent); color: var(--bg); font-weight: 700; }
+  .train figcaption { margin-top: 0.5rem; color: var(--muted); font-size: 0.9375rem; }
+  .train .next { margin-top: 1.5rem; padding: 0.6rem 1.5rem; font-weight: 600; background: var(--accent); border-color: var(--accent); color: var(--bg); }
+  .train .next:hover { background: var(--accent-high); }
+
+  @media (max-width: 44rem) {
+    .train .bin-row { grid-template-columns: 5.5rem 1fr; }
+    .train .octs { grid-column: 1 / -1; gap: 0.35rem; }
+    .train .oct { gap: 0; }
+    .train .oct i { font-size: 0.75rem; }
+    .train .strip { gap: 1px; }
+  }
+</style>

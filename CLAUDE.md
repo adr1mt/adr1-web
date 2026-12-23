@@ -7,7 +7,7 @@ y no se enlazan desde ninguna página (el texto puede nombrarlos, sin enlace); s
 migran uno a uno cuando el usuario lo pida. El orden de las actividades del RA1
 es el de esta web, aunque el repo privado lo tenga distinto.
 Barra: Inici (portada personal «adr1») · Serveis de xarxa (`/serveis-en-xarxa/`, lista de RA) ·
-Herramientas (`/herramientas/`, utilidades en el navegador; de momento IPCalc).
+Herramientas (`/herramientas/`, utilidades en el navegador; IPCalc, Subredes y Entrenador).
 
 ## Comandos
 
