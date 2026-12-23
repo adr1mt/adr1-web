@@ -1,7 +1,7 @@
 ---
 // Index of one RA: title and the pages of each section, taken from the collection.
-// Activities go first and bigger: they are what students look for in class. The RA's
-// own notes (default slot) are folded below them; the "after" slot closes the page.
+// Order: theory, guides, activities. Which machine to use is said in each activity, not
+// here. The "after" slot closes the page.
 import type { MarkdownHeading } from 'astro';
 import DocsLayout from '../layouts/DocsLayout.astro';
 import { getRaPages, pageUrl, sectionOf, SECTIONS, shortTitle, href, raLabel, type Ra } from '../lib/site';
@@ -16,8 +16,6 @@ const { ra, description, afterHeadings = [] } = Astro.props;
 
 const pages = await getRaPages(ra.id);
 const first = pages[0];
-const activities = SECTIONS.find((s) => s.id === 'activitats')!;
-const others = SECTIONS.filter((s) => s !== activities);
 const inSection = (id: string) => pages.filter((p) => sectionOf(p) === id);
 ---
 
@@ -27,7 +25,7 @@ const inSection = (id: string) => pages.filter((p) => sectionOf(p) === id);
   ra={ra}
   pages={pages}
   breadcrumb={[{ label: 'Serveis de xarxa', url: href('/serveis-en-xarxa/') }, { label: raLabel(ra) }]}
-  headings={[...[activities, ...others].map((s) => ({ depth: 2, slug: s.id, text: s.label })), ...afterHeadings]}
+  headings={[...SECTIONS.map((s) => ({ depth: 2, slug: s.id, text: s.label })), ...afterHeadings]}
   prev={{ url: href('/serveis-en-xarxa/'), title: 'Serveis de xarxa' }}
   next={{ url: pageUrl(first), ref: first.data.ref, title: first.data.title }}
 >
@@ -35,43 +33,22 @@ const inSection = (id: string) => pages.filter((p) => sectionOf(p) === id);
   <h1>{ra.short}</h1>
   <p>{description}</p>
 
-  <section aria-labelledby={activities.id}>
-    <h2 id={activities.id}>{activities.label}</h2>
-    <ul class="index">
-      {inSection(activities.id).map((p) => (
-        <li>
-          <a href={pageUrl(p)}>
-            <span class="ref">{p.data.ref}</span>
-            <span class="ttl">{p.data.title}</span>
-            <span class="sub">{p.data.description}</span>
-          </a>
-        </li>
-      ))}
-    </ul>
-  </section>
-
-  <details class="fold">
-    <summary>Abans de començar les activitats</summary>
-    <div class="notes"><slot /></div>
-  </details>
-
-  <div class="others">
-    {others.map((section) => (
-      <section aria-labelledby={section.id}>
-        <h2 id={section.id}>{section.label}</h2>
-        <ul class="index small">
-          {inSection(section.id).map((p) => (
-            <li>
-              <a href={pageUrl(p)}>
-                <span class="ref">{p.data.ref}</span>
-                <span class="ttl">{shortTitle(p)}</span>
-              </a>
-            </li>
-          ))}
-        </ul>
-      </section>
-    ))}
-  </div>
+  {SECTIONS.map((section) => (
+    <section aria-labelledby={section.id}>
+      <h2 id={section.id}>{section.label}</h2>
+      <ul class="index">
+        {inSection(section.id).map((p) => (
+          <li>
+            <a href={pageUrl(p)}>
+              <span class="ref">{p.data.ref}</span>
+              <span class="ttl">{shortTitle(p)}</span>
+              <span class="sub">{p.data.description}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+  ))}
 
   <slot name="after" />
 </DocsLayout>
@@ -91,15 +68,8 @@ const inSection = (id: string) => pages.filter((p) => sectionOf(p) === id);
   .ref { font: 600 1.25rem/1.4 var(--font-mono); color: var(--accent); }
   .ttl { font-size: 1.25rem; font-weight: 600; line-height: 1.4; color: var(--ink); }
   .sub { grid-column: 2; color: var(--muted); font-size: 0.9375rem; }
-  .notes { padding-top: 1rem; }
-
-  .others { display: grid; grid-template-columns: 1fr 1fr; column-gap: 3rem; }
-  .others h2 { font-size: 1.25rem; }
-  .small a { grid-template-columns: 3.5rem 1fr; padding: 0.5rem 1rem; }
-  .small .ref, .small .ttl { font-size: 1rem; }
 
   @media (max-width: 40rem) {
-    .others { grid-template-columns: 1fr; }
-    .index:not(.small) a { grid-template-columns: 3.75rem 1fr; }
+    .index a { grid-template-columns: 3.75rem 1fr; }
   }
 </style>

@@ -64,6 +64,8 @@ Herramientas (`/herramientas/`, utilidades en el navegador; de momento IPCalc).
 
 ## Actividades
 
+- El índice del RA va siempre teoría, guías y actividades. Qué máquina usar (nueva o reutilizada)
+  se dice en cada actividad, nunca en el índice.
 - «Amb què treballaràs» va dentro de `<div class="need">` (línea en blanco después de abrir y antes de cerrar).
 - Los botones de guías de arriba salen solos de los enlaces a `guies/` del texto; no se escriben a mano.
 - Las listas numeradas de primer nivel son los pasos y llevan números grandes: no usarlas para otra cosa.

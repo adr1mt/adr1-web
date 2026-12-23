@@ -1,31 +1,8 @@
 ---
-import Callout from '../../components/Callout.astro';
 import RaIndex from '../../components/RaIndex.astro';
-import { getRa, getRaPages, pageUrl } from '../../lib/site';
+import { getRa } from '../../lib/site';
 
 const ra = getRa('ra3');
-const pages = await getRaPages(ra.id);
-const ref = (r: string) => pageUrl(pages.find((p) => p.data.ref === r)!);
 ---
 
-<RaIndex
-  ra={ra}
-  description="FTP, comptes engabiats, accés anònim i límits."
-  afterHeadings={[{ depth: 2, slug: 'maquines-noves', text: 'Màquines noves' }]}
->
-  <p>
-    Dues activitats: a l'<a href={ref('A3.1')}>A3.1</a> muntes un servidor FTP per a comptes propis,
-    i a l'<a href={ref('A3.2')}>A3.2</a> hi afegeixes un repositori anònim i límits.
-  </p>
-
-  <Fragment slot="after">
-    <h2 id="maquines-noves">Màquines noves</h2>
-    <Callout kind="recordatori">
-      <p>
-        No reutilitzes res dels RA anteriors. El servidor té <code>puigcastellar1</code> i
-        <code>192.168.1.8/24</code> fixa a <code>personal1</code>; el client d'escriptori, només
-        <code>personal1</code> amb <code>192.168.1.20/24</code>. Sense DNS: les proves es fan per la IP.
-      </p>
-    </Callout>
-  </Fragment>
-</RaIndex>
+<RaIndex ra={ra} description="FTP, comptes engabiats, accés anònim i límits." />
