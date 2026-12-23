@@ -9,7 +9,6 @@ const { current } = Astro.props;
 const links = [
   { id: 'inicio', label: 'Inicio', url: href('/') },
   { id: 'serveis', label: 'Serveis de xarxa', url: href('/serveis-en-xarxa/') },
-  { id: 'blog', label: 'Blog', url: href('/blog/') },
   { id: 'herramientas', label: 'Herramientas', url: href('/herramientas/') },
 ];
 ---
@@ -134,7 +133,7 @@ const links = [
     top: 0;
     z-index: 100;
     height: var(--header-h);
-    background: var(--bg-nav);
+    background: var(--bg);
     border-bottom: 1px solid var(--rule);
   }
   .bar {

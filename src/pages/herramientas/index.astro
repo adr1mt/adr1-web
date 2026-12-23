@@ -8,7 +8,7 @@ const tools = [
 ---
 
 <BaseLayout title="Herramientas" description="Herramientas web pequeñas para redes y sistemas." current="herramientas">
-  <main id="contingut" class="tools-page" tabindex="-1">
+  <main id="contingut" class="landing" tabindex="-1">
     <header class="intro">
       <h1 class="page-title">Herramientas</h1>
       <p class="lede">Utilidades pequeñas para clase y para el día a día. Funcionan en el navegador, sin enviar nada a ningún servidor.</p>
@@ -28,11 +28,6 @@ const tools = [
 </BaseLayout>
 
 <style>
-  .tools-page { max-width: calc(var(--measure) + 4rem); margin: 0 auto; padding: 3rem var(--gutter) 0; }
-  .tools-page:focus { outline: none; }
-  .intro { text-align: center; }
-  .intro .lede { margin-inline: auto; }
-
   .list { list-style: none; margin: 1rem 0 0; padding: 0; border-top: 1px solid var(--rule); }
   .list li { border-bottom: 1px solid var(--rule); }
   .list a {

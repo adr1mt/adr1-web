@@ -6,8 +6,7 @@
     "dev": "astro dev",
     "build": "astro build && pagefind --site dist --force-language es",
     "preview": "astro preview",
-    "check": "astro check",
-    "new:post": "node scripts/new-post.mjs"
+    "check": "astro check"
   },
   "dependencies": {
     "@astrojs/mdx": "^8.0.2",

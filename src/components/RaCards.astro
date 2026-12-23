@@ -1,0 +1,44 @@
+---
+// The four learning outcomes as big doors, for the home and the module page.
+// `official` shows the official title under the name instead of a plain summary.
+import { RAS, raUrl } from '../lib/site';
+
+interface Props { official?: boolean }
+const { official = false } = Astro.props;
+---
+
+<ul class="doors" lang="ca">
+  {RAS.map((ra) => (
+    <li>
+      <a href={raUrl(ra)}>
+        <span class="ref-code">RA{ra.n}</span>
+        <span class="name">{ra.name}</span>
+        <span class="desc">{official ? ra.title : ra.summary}</span>
+      </a>
+    </li>
+  ))}
+</ul>
+
+<style>
+  .doors { list-style: none; margin: 3rem 0 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+  a {
+    display: block;
+    height: 100%;
+    padding: 1.75rem;
+    background: var(--bg-soft);
+    border-radius: 1rem;
+    color: var(--ink);
+    text-decoration: none;
+    transition: background-color 0.2s;
+  }
+  a:hover { background: var(--accent-soft); color: var(--ink); text-decoration: none; }
+  .ref-code { font-size: 0.9375rem; }
+  .name { display: block; font-size: clamp(1.75rem, 4vw, 2.5rem); font-weight: 700; line-height: 1.15; letter-spacing: -0.02em; }
+  .desc { color: var(--muted); font-size: 0.9375rem; }
+
+  @media (max-width: 40rem) {
+    .doors { gap: 0.75rem; margin-top: 2rem; }
+    a { padding: 1.25rem; }
+    .desc { display: none; }
+  }
+</style>

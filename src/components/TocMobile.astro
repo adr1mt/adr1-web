@@ -1,0 +1,47 @@
+---
+// Page index for narrow screens, where the TOC column is hidden: a bar that stays
+// under the header and opens the list. Works without JS; the script only closes it.
+import type { MarkdownHeading } from 'astro';
+
+interface Props { headings: MarkdownHeading[] }
+const items = Astro.props.headings.filter((h) => h.depth === 2 || h.depth === 3);
+---
+
+{items.length > 0 && (
+  <details class="toc-mobile" data-pagefind-ignore="all">
+    <summary>En aquesta pàgina</summary>
+    <ul>
+      {items.map((h) => <li class={`depth-${h.depth}`}><a href={`#${h.slug}`}>{h.text}</a></li>)}
+    </ul>
+  </details>
+)}
+
+<script>
+  const bar = document.querySelector<HTMLDetailsElement>('.toc-mobile');
+  // Closed before the browser jumps: the open list takes room and would shift the target.
+  bar?.addEventListener('click', (e) => {
+    const link = (e.target as HTMLElement).closest('a');
+    if (!link) return;
+    bar.open = false;
+    document.getElementById(decodeURIComponent(link.hash.slice(1)))?.closest('details')?.setAttribute('open', '');
+  });
+</script>
+
+<style>
+  .toc-mobile { display: none; }
+  @media (max-width: 70rem) {
+    .toc-mobile {
+      display: block;
+      position: sticky;
+      top: var(--header-h);
+      z-index: 50;
+      background: var(--bg);
+      border-bottom: 1px solid var(--rule);
+      font-size: 0.9375rem;
+    }
+    summary { padding: 0.75rem 1rem; font-weight: 600; color: var(--accent); cursor: pointer; }
+    ul { list-style: none; margin: 0; padding: 0 1rem 1rem; max-height: 60vh; overflow-y: auto; }
+    a { display: block; padding: 0.5rem 0; color: var(--ink); }
+    .depth-3 a { padding-left: 1rem; color: var(--muted); }
+  }
+</style>

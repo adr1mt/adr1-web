@@ -14,10 +14,10 @@ export type RaPage = CollectionEntry<'ra'>;
 
 /** The RAs already migrated to this web, in order. `id` is the content folder and the URL. */
 export const RAS = [
-  { id: 'ra1', n: 1, short: 'Servei DHCP', title: 'Instal·lació de serveis de configuració dinàmica (DHCP)' },
-  { id: 'ra2', n: 2, short: 'Servei DNS', title: 'Instal·lació de serveis de resolució de noms (DNS)' },
-  { id: 'ra3', n: 3, short: 'Servei FTP', title: 'Instal·lació de serveis de transferència de fitxers' },
-  { id: 'ra4', n: 4, short: 'Servei de correu', title: 'Gestió de servidors de correu electrònic' },
+  { id: 'ra1', n: 1, name: 'DHCP', summary: 'Repartir adreces IP', short: 'Servei DHCP', title: 'Instal·lació de serveis de configuració dinàmica (DHCP)' },
+  { id: 'ra2', n: 2, name: 'DNS', summary: 'Resoldre noms', short: 'Servei DNS', title: 'Instal·lació de serveis de resolució de noms (DNS)' },
+  { id: 'ra3', n: 3, name: 'FTP', summary: 'Transferir fitxers', short: 'Servei FTP', title: 'Instal·lació de serveis de transferència de fitxers' },
+  { id: 'ra4', n: 4, name: 'Correu', summary: 'Enviar i rebre correu', short: 'Servei de correu', title: 'Gestió de servidors de correu electrònic' },
 ] as const;
 
 export type Ra = (typeof RAS)[number];
@@ -36,6 +36,8 @@ export const SECTIONS = [
 // A page id is "ra2/teoria/t2-1-noms-i-resolucio": RA, section and file name.
 export const raOf = (page: RaPage) => page.id.split('/')[0];
 export const sectionOf = (page: RaPage) => page.id.split('/')[1];
+/** "Guia: Kea" → "Kea", for lists that already say they are guides. */
+export const shortTitle = (page: RaPage) => page.data.title.replace(/^Guia: /, '');
 export const pageUrl = (page: RaPage) => href(`/${page.id}/`);
 
 const sectionRank = (page: RaPage) => SECTIONS.findIndex((s) => s.id === sectionOf(page));
@@ -46,22 +48,3 @@ export async function getRaPages(ra: RaId) {
   const pages = await getCollection('ra', (page) => raOf(page) === ra && !page.data.draft);
   return pages.sort((a, b) => sectionRank(a) - sectionRank(b) || refNumber(a) - refNumber(b));
 }
-
-// ---------- Blog ----------
-
-export type BlogPost = CollectionEntry<'blog'>;
-
-export async function getPosts() {
-  const posts = await getCollection('blog');
-  return posts.sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf() || b.id.localeCompare(a.id));
-}
-
-export const postUrl = (post: BlogPost) => href(`/blog/${post.id}/`);
-
-export const tagSlug = (tag: string) =>
-  tag.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-
-export const tagUrl = (tag: string) => href(`/blog/etiquetas/${tagSlug(tag)}/`);
-
-export const formatDate = (date: Date) =>
-  date.toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });

@@ -1,12 +1,12 @@
 # M7 Serveis de xarxa · piloto Astro
 
 Nueva versión de la web del módulo 0227 (CFGM SMX): **RA1 (DHCP)**, **RA2 (DNS)**, **RA3 (FTP, en curso)**, **RA4 (correo)**,
-un **blog** de recomendaciones y la infraestructura común. RA5–RA8 no tienen
+y la infraestructura común. RA5–RA8 no tienen
 web pública (el repositorio `m7-serveis-en-xarxa-web` se borró el 19/10/2026)
 y no se enlazan desde ninguna página (el texto puede nombrarlos, sin enlace); se
 migran uno a uno cuando el usuario lo pida. El orden de las actividades del RA1
 es el de esta web, aunque el repo privado lo tenga distinto.
-Barra: Inici (portada personal «adr1») · Serveis de xarxa (`/serveis-en-xarxa/`, lista de RA) · Blog ·
+Barra: Inici (portada personal «adr1») · Serveis de xarxa (`/serveis-en-xarxa/`, lista de RA) ·
 Herramientas (`/herramientas/`, utilidades en el navegador; de momento IPCalc).
 
 ## Comandos
@@ -15,7 +15,6 @@ Herramientas (`/herramientas/`, utilidades en el navegador; de momento IPCalc).
 - `npm run build` — `astro build` + índice de Pagefind en `dist/pagefind/`.
 - `npm run preview` — sirve `dist/` en `http://localhost:4321/adr1-web/`.
 - `npm run check` — `astro check`.
-- `npm run new:post` — crea una entrada del blog.
 
 ## Arquitectura
 
@@ -31,8 +30,6 @@ Herramientas (`/herramientas/`, utilidades en el navegador; de momento IPCalc).
 - Añadir un RA: entrada en `RAS`, `src/pages/raN/index.astro` y el MDX en
   `src/content/raN/`. `scripts/convert-ra.py` hace la primera conversión del HTML
   privado; después se revisa a mano.
-- `src/content/blog/AAAA-MM-DD-slug.md`: `title`, `date`, `tag` (una sola), `image` e
-  `imageAlt` opcionales (imagen en `src/content/blog/img/`). La URL es `/blog/<nombre del fichero>/`.
 - Componentes MDX en `src/components/`; cada fichero explica arriba para qué sirve.
   Antes de crear uno, mira si ya hay otro que valga: para averías, `Pistes`, `PistesDns`,
   `PistesFtp` o `CorreuCasos`. `Quiz` + `Question` van solo en teoría.
@@ -48,7 +45,7 @@ Herramientas (`/herramientas/`, utilidades en el navegador; de momento IPCalc).
 
 ## Contenido
 
-- Idioma: la web (portada, blog, cabecera, pie, búsqueda) en castellano; el módulo
+- Idioma: la web (portada, cabecera, pie, búsqueda) en castellano; el módulo
   (`/serveis-en-xarxa/` y los RA) en catalán, con `lang="ca"`. Código y comentarios en inglés.
   Pagefind indexa todo como `es` (`--force-language es`) para tener un solo índice.
 - La fuente original de los RA es el repo privado `adr1mt/m7-serveis-en-xarxa`
@@ -64,6 +61,12 @@ Herramientas (`/herramientas/`, utilidades en el navegador; de momento IPCalc).
   el HTML del repo privado. Guías y actividades no se resumen hasta que el usuario lo pida.
 
 - Maquetas de revisión en `maquetas/raN/` (ignoradas por git): nunca se publican.
+
+## Actividades
+
+- «Amb què treballaràs» va dentro de `<div class="need">` (línea en blanco después de abrir y antes de cerrar).
+- Los botones de guías de arriba salen solos de los enlaces a `guies/` del texto; no se escriben a mano.
+- Las listas numeradas de primer nivel son los pasos y llevan números grandes: no usarlas para otra cosa.
 
 ## Calidad
 

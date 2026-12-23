@@ -3,6 +3,7 @@ import type { MarkdownHeading } from 'astro';
 import BaseLayout from './BaseLayout.astro';
 import RaNav from '../components/RaNav.astro';
 import Toc from '../components/Toc.astro';
+import TocMobile from '../components/TocMobile.astro';
 import PrevNext from '../components/PrevNext.astro';
 import type { Ra, RaPage } from '../lib/site';
 
@@ -28,6 +29,8 @@ const { title, description, ra, pages, currentId, breadcrumb, headings = [], pre
   <Fragment slot="menu">
     <div class="menu-nav"><RaNav ra={ra} pages={pages} currentId={currentId} /></div>
   </Fragment>
+
+  <TocMobile headings={headings} />
 
   <div class="docs">
     <aside class="docs-sidebar" data-pagefind-ignore="all">
@@ -55,7 +58,7 @@ const { title, description, ra, pages, currentId, breadcrumb, headings = [], pre
 </BaseLayout>
 
 <style>
-  /* Three columns as in the reference: grey sidebar glued to the header,
+  /* Three columns as in the reference: sidebar glued to the header,
      content column of 50rem plus padding, sticky TOC of 14rem. */
   .docs {
     display: grid;
@@ -71,8 +74,6 @@ const { title, description, ra, pages, currentId, breadcrumb, headings = [], pre
     overflow-y: auto;
     overscroll-behavior: contain;
     padding: 1.5rem 0.75rem;
-    background: var(--bg-soft);
-    border-right: 1px solid var(--rule);
   }
   .docs-main { min-width: 0; padding: 2rem 2.5rem; }
   .docs-main:focus { outline: none; }

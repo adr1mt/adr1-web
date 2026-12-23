@@ -39,7 +39,7 @@ const items = headings.filter((h) => h.depth === 2 || h.depth === 3);
 </script>
 
 <style>
-  .toc { border-left: 2px solid var(--rule); padding-left: 1rem; }
+  .toc { padding-left: 1rem; }
   .toc-title {
     margin: 0 0 0.75rem;
     font-size: 0.75rem;
@@ -63,7 +63,6 @@ const items = headings.filter((h) => h.depth === 2 || h.depth === 3);
   }
   a:hover, a[data-active] {
     color: var(--accent);
-    background: var(--bg-soft);
     border-left-color: var(--accent);
     text-decoration: none;
   }

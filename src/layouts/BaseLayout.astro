@@ -6,13 +6,13 @@ import { href } from '../lib/site';
 interface Props {
   title: string;
   description?: string;
-  /** Section highlighted in the header ("inicio" | "serveis" | "blog" | "herramientas"). */
+  /** Section highlighted in the header ("inicio" | "serveis" | "herramientas"). */
   current?: string;
   /** The site is in Spanish; the module (Serveis de xarxa) is taught in Catalan. */
   lang?: 'es' | 'ca';
 }
 
-const { title, description = 'Web de Adrià: material de clase y recomendaciones.', current, lang = 'es' } = Astro.props;
+const { title, description = 'Web de Adrià: material de clase.', current, lang = 'es' } = Astro.props;
 ---
 
 <!doctype html>
@@ -51,7 +51,6 @@ const { title, description = 'Web de Adrià: material de clase y recomendaciones
 
 <style>
   .site-footer {
-    border-top: 1px solid var(--rule);
     margin-top: 4rem;
     padding: 1.5rem var(--gutter) 2rem;
     color: var(--muted);

@@ -18,16 +18,4 @@ const ra = defineCollection({
   }),
 });
 
-// One tag per post keeps the blog simple. The image, if any, goes under the title.
-const blog = defineCollection({
-  loader: glob({ pattern: '*.md', base: './src/content/blog' }),
-  schema: ({ image }) => z.object({
-    title: z.string(),
-    date: z.coerce.date(),
-    tag: z.string(),
-    image: image().optional(),
-    imageAlt: z.string().default(''),
-  }),
-});
-
-export const collections = { ra, blog };
+export const collections = { ra };

@@ -31,7 +31,13 @@ const { ra, pages, currentId } = Astro.props;
 
 <script>
   // Keeps the current page visible in a long sidebar.
-  document.querySelector('.docs-sidebar [aria-current="page"]')?.scrollIntoView({ block: 'center' });
+  // Scrolls the sidebar only: scrollIntoView would move the page too and hide its title.
+  const sidebar = document.querySelector<HTMLElement>('.docs-sidebar');
+  const active = sidebar?.querySelector<HTMLElement>('[aria-current="page"]');
+  if (sidebar && active) {
+    const offset = active.getBoundingClientRect().top - sidebar.getBoundingClientRect().top;
+    sidebar.scrollTop += offset - sidebar.clientHeight / 2;
+  }
 </script>
 
 <style>
@@ -57,12 +63,12 @@ const { ra, pages, currentId } = Astro.props;
     border-left: 2px solid transparent;
     border-radius: 0 0.25rem 0.25rem 0;
     line-height: 1.4;
-    color: var(--ink);
+    color: var(--muted);
     text-decoration: none;
   }
   li a:hover {
     color: var(--accent);
-    background: var(--rule);
+    background: var(--bg-soft);
     border-left-color: var(--accent);
     text-decoration: none;
   }

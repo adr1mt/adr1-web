@@ -2,7 +2,7 @@
 import { render } from 'astro:content';
 import DocsLayout from '../../layouts/DocsLayout.astro';
 import CodeBlock from '../../components/CodeBlock.astro';
-import { RAS, getRaPages, pageUrl, sectionOf, SECTIONS, href, raLabel, raUrl, type Ra, type RaPage } from '../../lib/site';
+import { RAS, getRaPages, pageUrl, sectionOf, SECTIONS, shortTitle, href, raLabel, raUrl, type Ra, type RaPage } from '../../lib/site';
 
 export async function getStaticPaths() {
   const paths = await Promise.all(RAS.map(async (ra) => {
@@ -25,6 +25,12 @@ const link = (p?: RaPage) => p && { url: pageUrl(p), ref: p.data.ref, title: p.d
 const prev = link(pages[i - 1]) ?? { url: raUrl(ra), title: `Índex del RA${ra.n}` };
 const next = link(pages[i + 1]);
 
+// An activity shows the guides its text links to as buttons, so they are easy to find.
+const guideLinks = sectionOf(page) === 'activitats' ? (page.body ?? '').matchAll(/\/(g[1-8]-\d+-[a-z0-9-]+)\//g) : [];
+const guideFiles = new Set([...guideLinks].map((m) => m[1]));
+const allPages = guideFiles.size ? (await Promise.all(RAS.map((r) => getRaPages(r.id)))).flat() : [];
+const guides = allPages.filter((p) => guideFiles.has(p.id.split('/')[2]));
+
 const section = SECTIONS.find((s) => s.id === sectionOf(page))!;
 const breadcrumb = [
   { label: 'Serveis de xarxa', url: href('/serveis-en-xarxa/') },
@@ -45,8 +51,16 @@ const breadcrumb = [
   prev={prev}
   next={next}
 >
+  <p class="ref-code">{page.data.ref}</p>
   <h1>{page.data.title}</h1>
   <p>{page.data.description}</p>
   {page.data.minutes && <p class="eyebrow">Uns {page.data.minutes} minuts</p>}
-  <Content components={{ pre: CodeBlock }} />
+  {guides.length > 0 && (
+    <nav class="guide-links" aria-label="Guies d’aquesta activitat">
+      {guides.map((g) => <a href={pageUrl(g)}>{g.data.ref} · {shortTitle(g)}</a>)}
+    </nav>
+  )}
+  <div class={`page-body ${section.id}`}>
+    <Content components={{ pre: CodeBlock }} />
+  </div>
 </DocsLayout>

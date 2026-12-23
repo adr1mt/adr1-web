@@ -2,7 +2,7 @@
 
 ## Objetivo
 
-Web pública del módulo 0227 (Astro): RA1 (DHCP), RA2 (DNS), blog y herramientas.
+Web pública del módulo 0227 (Astro): RA1 (DHCP), RA2 (DNS) y herramientas.
 Fuente de los RA: repo privado `adr1mt/m7-serveis-en-xarxa` (HTML); aquí el MDX
 se convierte y se revisa a mano. RA5–RA8 no tienen web pública hasta que se migren.
 
@@ -27,6 +27,11 @@ se convierte y se revisa a mano. RA5–RA8 no tienen web pública hasta que se m
 - Añadidas T3.2, T3.3, G3.2, A3.2, A3.3 (red del RA2) y A3.4 integradora con
   `draft: true` hasta que el profesor la revise.
 - Pendiente: S6 (examen Heimdall + tests Moodle) y pasar los cambios al HTML de `material/RA3`.
+
+## Diseño (23/12/2026)
+
+- Rama `disseny-calma`: jerarquía más grande, menos rayas, índice en el móvil y blog retirado
+  (sigue en el historial de git, en `main` antes de esta rama).
 
 ## Siguiente paso
 

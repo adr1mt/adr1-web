@@ -29,7 +29,7 @@
   --font-display: var(--font-body);
   --font-mono: ui-monospace, monospace;
 
-  --header-h: 4rem;
+  --header-h: 3.75rem;
   --sidebar-w: 18rem;
   --toc-w: 14rem;
   --measure: 50rem;
@@ -115,25 +115,30 @@ button { font: inherit; color: inherit; }
   html { scroll-behavior: smooth; }
 }
 
-/* ---------- Prose (RA pages, blog posts, indexes) ---------- */
-.prose { max-width: var(--measure); line-height: 1.75; }
+/* ---------- Prose (RA pages, indexes) ---------- */
+.prose { max-width: var(--measure); font-size: 1.0625rem; line-height: 1.75; }
 .prose > :first-child { margin-top: 0; }
 
 .prose h1, .page-title {
-  font-size: 1.875rem;
+  font-size: clamp(2.25rem, 5vw, 3.25rem);
   font-weight: 700;
-  line-height: 1.2;
-  margin: 0 0 1.5rem;
+  line-height: 1.08;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+  margin: 0 0 1rem;
 }
+.prose > h1 + p { font-size: 1.1875rem; line-height: 1.6; color: var(--muted); }
+
+/* Page code (RA1, T1.1, A2.3): how the teacher names things in class. */
+.ref-code { font: 600 1.125rem/1 var(--font-mono); color: var(--accent); margin: 0 0 0.75rem; }
 .prose h2 {
-  font-size: 1.375rem;
+  font-size: 1.75rem;
   font-weight: 700;
-  line-height: 1.4;
-  margin: 2.5rem 0 0.75rem;
-  padding-bottom: 0.4rem;
-  border-bottom: 1px solid var(--rule);
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+  margin: 4rem 0 1rem;
 }
-.prose h3 { font-size: 1.1rem; font-weight: 600; line-height: 1.5; margin: 2rem 0 0.5rem; }
+.prose h3 { font-size: 1.25rem; font-weight: 600; line-height: 1.5; margin: 2rem 0 0.5rem; }
 .prose h4 { font-size: 1rem; font-weight: 600; line-height: 1.5; margin: 1.5rem 0 0.5rem; }
 .prose :is(h1, h2, h3) { scroll-margin-top: calc(var(--header-h) + 1rem); }
 
@@ -184,7 +189,7 @@ button { font: inherit; color: inherit; }
 }
 .prose th { background: var(--bg-soft); font-weight: 600; }
 
-.lede { color: var(--muted); margin: 0 0 1.5rem; max-width: 46rem; }
+.lede { font-size: 1.1875rem; line-height: 1.6; color: var(--muted); margin: 0 0 1.5rem; max-width: 46rem; }
 
 .eyebrow {
   font-size: 0.75rem;
@@ -193,6 +198,54 @@ button { font: inherit; color: inherit; }
   letter-spacing: 0.08em;
   color: var(--muted);
   margin: 0 0 0.5rem;
+}
+
+/* ---------- Landing pages (home, module, tools) ---------- */
+.landing { max-width: 58rem; margin: 0 auto; padding: clamp(3rem, 9vh, 6rem) var(--gutter) 0; }
+.landing:focus { outline: none; }
+.landing-kicker { margin: 0 0 0.75rem; font-size: 0.9375rem; color: var(--muted); }
+
+/* ---------- Activities ---------- */
+.guide-links { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 1.5rem 0; }
+.guide-links a {
+  padding: 0.5rem 1rem;
+  border-radius: 2rem;
+  background: var(--accent-soft);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+/* What the student needs before starting: compact, so the task itself comes soon. */
+.need { padding: 1.25rem 1.5rem; border-radius: 1rem; background: var(--bg-soft); font-size: 0.9375rem; line-height: 1.65; }
+.prose .need :is(h2, h3) { margin: 0 0 0.5rem; font-size: 1rem; letter-spacing: 0; }
+.need table { margin: 0.75rem 0; }
+.need :is(th, td) { padding: 0.35rem 1.5rem 0.35rem 0; border: 0; }
+.need > :last-child { margin-bottom: 0; }
+.need :not(pre) > code { background: var(--bg); }
+
+/* The steps are the task: big numbers, one glance to find where you were. */
+.activitats > ol { list-style: none; padding: 0; margin-top: 1.5rem; }
+.activitats > ol > li { position: relative; margin: 0; padding: 0.25rem 0 1.5rem 4rem; font-size: 1.125rem; }
+.activitats > ol > li::before {
+  content: counter(list-item);
+  position: absolute;
+  left: 0;
+  top: 0;
+  font-size: 2.25rem;
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--accent);
+}
+
+@media (max-width: 70rem) {
+  /* Room for the header and the page index bar. */
+  html { scroll-padding-top: calc(var(--header-h) + 3.5rem); }
+  .prose h2 { font-size: 1.5rem; margin-top: 3rem; }
+}
+@media (max-width: 40rem) {
+  .need { padding: 1rem; }
+  .activitats > ol > li { padding-left: 3rem; }
 }
 
 /* Collapsible block, e.g. a long file that is only copied. */
